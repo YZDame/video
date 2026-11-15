@@ -1,0 +1,21 @@
+{
+  "name": "manim-studio-remotion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "讲解视频合成模板：暖色主题、逐字字幕、Manim 片段槽位、背景音乐",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.538",
+    "@remotion/media": "4.0.538",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "remotion": "4.0.538"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  }
+}

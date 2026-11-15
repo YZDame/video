@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+remotion/node_modules/
+remotion/out/
+projects/*/build/
+projects/*/out/
+.DS_Store

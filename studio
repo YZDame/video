@@ -1,0 +1,8 @@
+#!/bin/bash
+# 讲解视频工作室入口：./studio all demo   （./studio -h 看全部命令）
+cd "$(dirname "$0")" || exit 1
+if [ ! -x .venv/bin/python ]; then
+  echo "第一次使用：正在创建 Python 环境（uv sync）…"
+  (command -v uv >/dev/null && uv sync) || "$HOME/.local/bin/uv" sync || exit 1
+fi
+exec .venv/bin/python scripts/studio.py "$@"

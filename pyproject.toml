@@ -1,0 +1,13 @@
+[project]
+name = "manim-studio"
+version = "0.1.0"
+description = "Jim 的本地讲解视频工作室：ManimGX 数学动画 + Remotion 合成 + MiniMax 配音"
+requires-python = ">=3.13"
+dependencies = [
+    "manimgx==0.1.1",
+    "edge-tts>=7.0",
+    "numpy",
+]
+
+[tool.uv]
+package = false

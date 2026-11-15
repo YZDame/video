@@ -1,0 +1,147 @@
+# 本地讲解视频工作室（ManimGX × Remotion × MiniMax）
+
+一个文件夹搞定数学 / 讲解视频：**写稿 → 配音 → Manim 动画 → Remotion 合成 → 导出 MP4 + SRT 字幕**。
+流程和之前那条《大模型后训练》视频一样，只是搬到了你的 Mac 上，并加入了 ManimGX 画数学。
+
+| 部分 | 负责什么 | 位置 |
+|---|---|---|
+| **ManimGX**（Rust + GPU，兼容 ManimCE 写法） | 公式变形、几何构造、函数图像等数学动画 | `.venv/`、`manim_scenes/studio_style.py`、各项目的 `scenes.py` |
+| **ManimCE**（Anaconda 里已有的 0.19.1） | GX 遇到不兼容时的兜底 | `/opt/anaconda3/bin/manim` |
+| **Remotion**（React） | 整条片子：标题卡、版式、逐字字幕、转场、背景音乐、导出 | `remotion/` |
+| **MiniMax TTS** | 配音（温润男声 `Chinese (Mandarin)_Gentleman`，speech-2.8-hd，1.03 倍速），带逐字时间戳 | `scripts/tts.py` |
+| **edge-tts** | 免费兜底配音（晓晓） | 同上 |
+
+画面风格统一：奶油色底 `#F5F0E8`、珊瑚色强调 `#D97757`、深暖灰文字。Manim 片段用同一个底色，放进 Remotion 后看不出接缝。成片响度 −15 LUFS。
+
+---
+
+## 目录
+
+```
+manim/
+├── studio                 ← 唯一要记的命令：./studio …
+├── README.md
+├── .env.example           ← 复制成 .env 填 MiniMax key
+├── pyproject.toml / uv.lock / .venv/   Python 环境（ManimGX、edge-tts）
+├── scripts/               配音、时间线、Manim 渲染、混音的脚本
+├── manim_scenes/
+│   └── studio_style.py    Manim 统一风格 + 按配音对时的 TimedScene
+├── remotion/              Remotion 合成模板（主题、字幕、Manim 槽位、标题卡）
+│   └── src/custom/        自己写的 Remotion 画面放这里
+├── assets/                背景音乐、音效（sfx/ 里的内置音效第一次使用时自动生成）
+└── projects/
+    ├── _template/         新项目模板（script.md + scenes.py，里面有写法说明）
+    └── demo/              示例：1/4 + 1/16 + 1/64 + … = 1/3
+        ├── script.md      稿子
+        ├── scenes.py      Manim 场景
+        ├── build/         中间产物（配音、片段、混音、时间线；可以随时删掉重建）
+        └── out/           成片 demo.mp4 + demo.srt
+```
+
+## 一次性设置（已经帮你装好，换电脑时才需要）
+
+```bash
+cd ~/Documents/video
+uv sync                                   # Python 环境（ManimGX 0.1.1 + edge-tts）
+(cd remotion && npm install)              # Remotion 依赖
+cp .env.example .env && open -e .env      # 把 MiniMax 的 API Key 粘贴到 MINIMAX_API_KEY= 后面
+./studio check                            # 检查环境，全部 ✓ 就可以开工
+```
+
+> `.env` 只在你电脑上，不会被提交，也不要发给别人。没有 key 也能用：稿子头部写 `voice: edge`，或命令后面加 `--edge`。
+
+## 做一条新视频
+
+```bash
+cd ~/Documents/video
+./studio new 二次函数顶点        # ① 从模板新建 projects/二次函数顶点/
+```
+
+**② 写稿**：编辑 `projects/二次函数顶点/script.md`。格式（模板里有完整说明）：
+
+```markdown
+---
+title: 抛物线的顶点
+voice: minimax
+bgm: auto
+---
+
+## card 开场
+@card 抛物线的顶点 | y = x² − 2x
+这条抛物线的最低点在哪里？
+
+## s1 配方
+@manim Example
+把它配方，写成 x 减一的平方，再减一。 || 配方：y = (x − 1)² − 1
+所以顶点就是一，负一。 || 所以顶点是 (1, −1)
+```
+
+- 每行一句口播，同时也是一条字幕。
+- **数学里读法和写法不同**：`读法 || 字幕`，比如 `二分之一 || 1/2`。MiniMax 读左边，屏幕显示右边。
+- 画面：`@manim 场景名`（Manim 动画；连续几段写同一个场景名 = 一个连贯动画）、`@card 主标题 | 副标题`（标题卡）、`@remotion 组件名`（自定义），都不写就是默认的要点卡片。
+- 其他：`@hold 3`（至少 3 秒）、`@pause 1.2`（段后停顿）、`@sfx pop 1.5`（音效）。
+
+```bash
+./studio voice 二次函数顶点      # ③ 配音 + 时间线 + 字幕（文字没改的段落不会重复扣额度）
+```
+
+**④ 写 Manim 动画**：编辑 `projects/二次函数顶点/scenes.py`。场景继承 `TimedScene`，就能按配音时间安排动画：
+
+```python
+from studio_style import *          # 得到 m（ManimGX）、暖色常量 CORAL/TEAL/INK…、T() 中文、M() 公式
+
+class Example(TimedScene):
+    def construct(self):
+        self.play_line(0, m.Create(axes), m.Write(f1))   # 在第 0 句话期间播放
+        self.wait_until(self.line(1).start)               # 等到第 1 句开始
+        self.play_until(self.line(1).end, m.Write(f2))    # 刚好在第 1 句结束时写完
+        self.finish()                                     # 最后一定要写：补齐到配音长度
+```
+
+```bash
+./studio inspect 二次函数顶点  # ④.5 快速检查排版与分镜图（不编视频），看 build/clips/*.storyboard.png
+./studio manim 二次函数顶点 --draft    # 720p 草稿，几秒钟出片
+./studio manim 二次函数顶点            # 正式 1080p
+```
+
+```bash
+./studio preview 二次函数顶点   # ⑤ 打开 Remotion Studio（浏览器）边看边调，需要先跑过 mix
+./studio mix 二次函数顶点       #    混音：人声 + 背景音乐（自动避让人声）+ 音效，−15 LUFS
+./studio render 二次函数顶点    # ⑥ 导出 out/二次函数顶点.mp4 和 .srt
+```
+
+或者一条命令从头到尾：`./studio all 二次函数顶点`（没改动的步骤自动跳过）。
+
+## 常用小技巧
+
+- **只换配音**：`./studio voice 项目 --force` 重新生成全部；或者改 script.md 里的那一句，只有那段会重新请求。
+- **换音色**：script.md 头部加 `minimax_voice: 音色ID`；改用免费配音写 `voice: edge`（或 `edge_voice: zh-CN-YunxiNeural` 换男声）。
+- **自己的背景音乐**：放到 `assets/` 或项目文件夹里，头部写 `bgm: 文件名.mp3`；音量 `bgm_db: -21`（越小越轻）。
+- **单独调 Manim**（不配音，用假时间预览窗口，保存文件自动刷新）：
+  ```bash
+  cd ~/Documents/video && source .venv/bin/activate
+  PYTHONPATH=manim_scenes manimgx preview projects/demo/scenes.py Squares
+  ```
+- **查询 ManimGX / ManimCE / Matplotlib API**：`./studio api Axes.c2p` 或 `./studio api --engine ce -q "tangent"`。
+- **字幕位置**：Manim 画面主要内容放在 `y > SAFE_BOTTOM`（约 −2.6）以上，底部留给字幕。
+- **上传**：成片 `out/项目名.mp4`，字幕 `out/项目名.srt`（B 站、YouTube 都能直接传）。
+
+## ManimGX 不兼容时怎么办（退回 ManimCE）
+
+GX 是 0.1 版，绝大多数 ManimCE 写法都能直接跑，但遇到不支持的功能会报错（报错会指出是哪一行）。
+
+1. **只让出问题的那个场景走 CE**：script.md 里写 `@manim 场景名 ce`，然后 `./studio manim 项目`。
+2. **整个项目都用 CE**：头部写 `engine: ce`，或者临时 `./studio manim 项目 --ce`。
+
+`studio_style.py` 会自动切换：`m` 变成 `manim`，中文字体换成苹方。注意 CE 的 `MathTex` 需要电脑上有 LaTeX（GX 不需要，它内部用 Typst 排公式）。
+GX 和 CE 的差别详见官方文档 <https://manimgx.academa.ai/user-guide/coming-from-manim-ce/>，常见的：
+`from manimgx import *` 不会自带 `np`（studio_style 已经帮你 import 了）；`ShowCreation` → `Create`；`get_width()` → `.width`。
+
+## 费用和额度
+
+- MiniMax 配音按字符计费，中文 1 字算 2 字符；20 秒的示例约 220 字符。你的 Token Plan 额度够用。
+- 文字没改的段落不会重复请求；`build/tts/` 里的配音可以一直复用。
+- edge-tts 免费，但音质和语气不如 MiniMax，适合打草稿。
+
+## 浏览器说明
+Remotion 渲染直接用本机的 Google Chrome（见 `remotion/remotion.config.ts` 里的 `setBrowserExecutable`），不再额外下载 Chrome Headless Shell。如果以后卸载或挪动了 Chrome，把那一行删掉，Remotion 会自动下载自带浏览器（约 580 MB）。
