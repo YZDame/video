@@ -138,7 +138,7 @@ def main() -> None:
     if a.cmd == "check":
         return cmd_check()
     if not a.project:
-        die("请给出项目名，例如 ./studio all demo")
+        die("请给出项目名，例如 ./studio all 2026-10-25-geometric-series-demo")
     if a.cmd == "new":
         return cmd_new(a.project)
     p = Project(a.project)

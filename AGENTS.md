@@ -9,14 +9,23 @@ This workspace produces mathematical and technical explainer videos by combining
 - `studio` / `scripts/studio.py`: Single CLI entry point (`./studio <cmd> ...`).
 - `manim_scenes/studio_style.py`: Shared visual tokens (`BG`, `PAPER`, `INK`, `CORAL`, `TERRA`, `TEAL`, `SAGE`, `BERRY`, `GOLD`, `SAFE_BOTTOM = -2.6`), helpers (`T()`, `M()`), and `TimedScene`.
 - `remotion/`: Composition (`Explainer`), shared theme (`src/theme.ts`), and custom React sections (`src/custom/index.tsx`, registered in `CUSTOM`).
-- `projects/<name>/`: Each video project contains `script.md` and `scenes.py` (outputs go into ignored `build/` and `out/`).
+- `projects/<id>/` holds a video's source, including `script.md` and `scenes.py`. Use `projects/_template/` for scaffolding.
 - `.agents/skills/`:
   - `manim-animator`: Read `SKILL.md` and its `references/` before designing and coding Manim scenes.
   - `math-plotter`: Read `SKILL.md` when generating high-DPI static Matplotlib figures to embed or use in slides.
 
 ---
 
-## 2. Standard Production Pipeline (`./studio`)
+## 2. Project Names and Git
+
+- Name each video directory `YYYY-MM-DD-short-topic`, using the date work began in the local timezone and a short lowercase ASCII slug separated by hyphens. For example, `2026-11-18-missing-998`. Pass the full directory name to `./studio`.
+- Keep ordinary revisions in Git history. When multiple versions need to be independently renderable, keep the original date and slug, and append `-v2`, `-v3`, and so on. Keep `_template` as the fixed scaffold name.
+- Commit the source needed to rebuild the project, including scripts, scene code, dependency lockfiles, and small reusable assets with permission to redistribute them. Keep generated narration, render caches, mixed audio, subtitles, and finished videos in the ignored `build/` and `out/` directories. Store large original footage or recordings separately and document how to obtain required inputs.
+- Keep credentials and local environment files out of Git. Use `.env.example` to document environment variables with empty values or safe placeholders. Before pushing, review the staged files for media, credentials, and private material.
+
+---
+
+## 3. Standard Production Pipeline (`./studio`)
 
 Run commands from the workspace root (`./studio` automatically uses `.venv/bin/python`):
 
@@ -37,7 +46,7 @@ Run commands from the workspace root (`./studio` automatically uses `.venv/bin/p
 
 ---
 
-## 3. Authoring Contract (`script.md` & `scenes.py`)
+## 4. Authoring Contract (`script.md` & `scenes.py`)
 
 ### `script.md` Syntax
 - Frontmatter keys: `title`, `voice` (`minimax` | `edge`), `speed` (`1.03`), `bgm` (`auto` | `none` | filename), `caption` (`karaoke` | `plain` | `none`), `gap`, `lufs`, `engine` (`gx` | `ce`).
@@ -61,9 +70,8 @@ Run commands from the workspace root (`./studio` automatically uses `.venv/bin/p
 
 ---
 
-## 4. Verification Before Finishing
+## 5. Verification Before Finishing
 
 1. Run `./studio inspect <project>` and read `projects/<project>/build/clips/<Scene>.storyboard*.png` via `read_file` to visually verify layout, label spacing, and `SAFE_BOTTOM` clearance.
 2. Check API signatures via `./studio api ...` instead of guessing methods.
 3. For scenes using ManimGX-unsupported features, add `ce` after `@manim <SceneName> ce` rather than rewriting the pipeline.
-4. Keep `.env` untracked; never commit API keys or rendered `build/` / `out/` media.

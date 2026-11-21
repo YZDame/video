@@ -18,7 +18,7 @@
 ## 目录
 
 ```
-manim/
+video/
 ├── studio                 ← 唯一要记的命令：./studio …
 ├── README.md
 ├── .env.example           ← 复制成 .env 填 MiniMax key
@@ -31,11 +31,11 @@ manim/
 ├── assets/                背景音乐、音效（sfx/ 里的内置音效第一次使用时自动生成）
 └── projects/
     ├── _template/         新项目模板（script.md + scenes.py，里面有写法说明）
-    └── demo/              示例：1/4 + 1/16 + 1/64 + … = 1/3
+    └── 2026-10-25-geometric-series-demo/  示例：1/4 + 1/16 + 1/64 + … = 1/3
         ├── script.md      稿子
         ├── scenes.py      Manim 场景
         ├── build/         中间产物（配音、片段、混音、时间线；可以随时删掉重建）
-        └── out/           成片 demo.mp4 + demo.srt
+        └── out/           成片 <项目名>.mp4 + <项目名>.srt
 ```
 
 ## 一次性设置（已经帮你装好，换电脑时才需要）
@@ -52,12 +52,16 @@ cp .env.example .env && open -e .env      # 把 MiniMax 的 API Key 粘贴到 MI
 
 ## 做一条新视频
 
+目录用 `YYYY-MM-DD-short-topic`，日期取开始制作的本地日期，主题用小写英文字母、数字和连字符。同一视频的独立重渲染版本沿用原日期和主题，再加 `-v2`、`-v3` 等后缀。
+
+Git 同步脚本、动画代码和小型源素材。`build/` 和 `out/` 中的配音、缓存、字幕和成片留在本地。
+
 ```bash
 cd ~/Documents/video
-./studio new 二次函数顶点        # ① 从模板新建 projects/二次函数顶点/
+./studio new 2026-11-21-quadratic-vertex        # ① 从模板新建 projects/2026-11-21-quadratic-vertex/
 ```
 
-**② 写稿**：编辑 `projects/二次函数顶点/script.md`。格式（模板里有完整说明）：
+**② 写稿**：编辑 `projects/2026-11-21-quadratic-vertex/script.md`。格式（模板里有完整说明）：
 
 ```markdown
 ---
@@ -82,10 +86,10 @@ bgm: auto
 - 其他：`@hold 3`（至少 3 秒）、`@pause 1.2`（段后停顿）、`@sfx pop 1.5`（音效）。
 
 ```bash
-./studio voice 二次函数顶点      # ③ 配音 + 时间线 + 字幕（文字没改的段落不会重复扣额度）
+./studio voice 2026-11-21-quadratic-vertex      # ③ 配音 + 时间线 + 字幕（文字没改的段落不会重复扣额度）
 ```
 
-**④ 写 Manim 动画**：编辑 `projects/二次函数顶点/scenes.py`。场景继承 `TimedScene`，就能按配音时间安排动画：
+**④ 写 Manim 动画**：编辑 `projects/2026-11-21-quadratic-vertex/scenes.py`。场景继承 `TimedScene`，就能按配音时间安排动画：
 
 ```python
 from studio_style import *          # 得到 m（ManimGX）、暖色常量 CORAL/TEAL/INK…、T() 中文、M() 公式
@@ -99,18 +103,18 @@ class Example(TimedScene):
 ```
 
 ```bash
-./studio inspect 二次函数顶点  # ④.5 快速检查排版与分镜图（不编视频），看 build/clips/*.storyboard.png
-./studio manim 二次函数顶点 --draft    # 720p 草稿，几秒钟出片
-./studio manim 二次函数顶点            # 正式 1080p
+./studio inspect 2026-11-21-quadratic-vertex  # ④.5 快速检查排版与分镜图（不编视频），看 build/clips/*.storyboard.png
+./studio manim 2026-11-21-quadratic-vertex --draft    # 720p 草稿，几秒钟出片
+./studio manim 2026-11-21-quadratic-vertex            # 正式 1080p
 ```
 
 ```bash
-./studio preview 二次函数顶点   # ⑤ 打开 Remotion Studio（浏览器）边看边调，需要先跑过 mix
-./studio mix 二次函数顶点       #    混音：人声 + 背景音乐（自动避让人声）+ 音效，−15 LUFS
-./studio render 二次函数顶点    # ⑥ 导出 out/二次函数顶点.mp4 和 .srt
+./studio preview 2026-11-21-quadratic-vertex   # ⑤ 打开 Remotion Studio（浏览器）边看边调，需要先跑过 mix
+./studio mix 2026-11-21-quadratic-vertex       #    混音：人声 + 背景音乐（自动避让人声）+ 音效，−15 LUFS
+./studio render 2026-11-21-quadratic-vertex    # ⑥ 导出 out/2026-11-21-quadratic-vertex.mp4 和 .srt
 ```
 
-或者一条命令从头到尾：`./studio all 二次函数顶点`（没改动的步骤自动跳过）。
+或者一条命令从头到尾：`./studio all 2026-11-21-quadratic-vertex`（没改动的步骤自动跳过）。
 
 ## 常用小技巧
 
@@ -120,7 +124,7 @@ class Example(TimedScene):
 - **单独调 Manim**（不配音，用假时间预览窗口，保存文件自动刷新）：
   ```bash
   cd ~/Documents/video && source .venv/bin/activate
-  PYTHONPATH=manim_scenes manimgx preview projects/demo/scenes.py Squares
+  PYTHONPATH=manim_scenes manimgx preview projects/2026-10-25-geometric-series-demo/scenes.py Squares
   ```
 - **查询 ManimGX / ManimCE / Matplotlib API**：`./studio api Axes.c2p` 或 `./studio api --engine ce -q "tangent"`。
 - **字幕位置**：Manim 画面主要内容放在 `y > SAFE_BOTTOM`（约 −2.6）以上，底部留给字幕。
