@@ -43,16 +43,16 @@ def cmd_voice(p: Project, force: bool, voice: str | None) -> None:
     print("▶ 时间线");   build_timeline(p)
 
 
-def cmd_manim(p: Project, engine: str | None, force: bool, only: str | None, draft: bool) -> None:
+def cmd_manim(p: Project, engine: str | None, force: bool, only: str | None, draft: bool, jobs: int = 1) -> None:
     from manim_render import render_clips
     print("▶ Manim 片段")
-    render_clips(p, engine=engine, force=force, only=only, draft=draft)
+    render_clips(p, engine=engine, force=force, only=only, draft=draft, jobs=jobs)
 
 
-def cmd_inspect(p: Project, only: str | None) -> None:
+def cmd_inspect(p: Project, only: str | None, jobs: int = 1) -> None:
     from manim_render import inspect_clips
     print("▶ ManimGX 排版巡检")
-    inspect_clips(p, only=only)
+    inspect_clips(p, only=only, jobs=jobs)
 
 
 def cmd_api(argv: list[str]) -> None:
@@ -134,6 +134,7 @@ def main() -> None:
     ap.add_argument("--ce", action="store_true", help="Manim 全部改用 ManimCE 渲染")
     ap.add_argument("--scene", help="只渲染或检查这个 Manim 场景")
     ap.add_argument("--draft", action="store_true", help="草稿：Manim 720p / 成片半分辨率，更快")
+    ap.add_argument("-j", "--jobs", type=int, default=1, help="并发渲染 Manim 片段数量")
     a = ap.parse_args()
     if a.cmd == "check":
         return cmd_check()
@@ -147,9 +148,9 @@ def main() -> None:
     if a.cmd in ("voice", "all"):
         cmd_voice(p, a.force, voice)
     if a.cmd == "inspect":
-        cmd_inspect(p, a.scene)
+        cmd_inspect(p, a.scene, jobs=a.jobs)
     if a.cmd in ("manim", "all"):
-        cmd_manim(p, engine, a.force, a.scene, a.draft)
+        cmd_manim(p, engine, a.force, a.scene, a.draft, jobs=a.jobs)
     if a.cmd in ("mix", "all"):
         cmd_mix(p)
     if a.cmd in ("render", "all"):

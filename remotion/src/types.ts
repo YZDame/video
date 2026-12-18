@@ -24,10 +24,11 @@ export type Timeline = {
   total: number;
   total_frames: number;
   caption: "karaoke" | "plain" | "none";
+  theme?: "light" | "dark";
   audio: string | null;
   sections: Section[];
   clips: Clip[];
   captions: Cue[];
 };
 /** 每个段落组件拿到的参数：sec = 段落数据，at(秒) = 绝对时间 → 段内帧号 */
-export type SectionProps = { sec: Section; at: (abs: number) => number };
+export type SectionProps = { sec: Section; at: (abs: number) => number; theme?: "light" | "dark" };

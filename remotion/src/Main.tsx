@@ -7,14 +7,16 @@ import { ManimClip } from "./components/ManimClip";
 import { TitleCard } from "./components/TitleCard";
 import { CUSTOM } from "./custom";
 import { Paper, SceneFade } from "./lib";
-import { C, SANS } from "./theme";
+import { palette, SANS } from "./theme";
 import type { SectionProps, Timeline } from "./types";
 
 export const Main: React.FC<Timeline> = (tl) => {
   const fps = tl.fps;
   const fr = (t: number) => Math.round(t * fps);
+  const colors = palette(tl.theme);
+  const isDark = tl.theme === "dark";
   return (
-    <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
+    <AbsoluteFill style={{ background: colors.bg, fontFamily: SANS }}>
       {tl.sections
         .filter((s) => s.kind !== "manim")
         .map((s) => {
@@ -26,7 +28,7 @@ export const Main: React.FC<Timeline> = (tl) => {
           return (
             <Sequence key={s.id} name={s.id} from={from} durationInFrames={dur} premountFor={30}>
               <SceneFade dur={dur}>
-                <Comp sec={s} at={at} />
+                <Comp sec={s} at={at} theme={tl.theme} />
               </SceneFade>
             </Sequence>
           );
@@ -40,8 +42,8 @@ export const Main: React.FC<Timeline> = (tl) => {
           </Sequence>
         );
       })}
-      <Paper />
-      {tl.caption !== "none" && <Captions cues={tl.captions} mode={tl.caption} />}
+      {!isDark && <Paper />}
+      {tl.caption !== "none" && <Captions cues={tl.captions} mode={tl.caption} theme={tl.theme} />}
       {tl.audio && <Audio src={staticFile(tl.audio)} />}
     </AbsoluteFill>
   );

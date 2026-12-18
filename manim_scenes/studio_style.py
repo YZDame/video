@@ -24,19 +24,37 @@ if ENGINE == "ce":
 else:
     import manimgx as m
 
-# ---------- 暖色调色板（Anthropic / Claude 风格，浅底暖色） ----------
-BG = "#F5F0E8"      # 奶油底色（和 Remotion 一致）
-PAPER = "#FAF9F5"   # 更亮的纸色，适合卡片/格子底
-INK = "#141413"     # 正文
-INK2 = "#3D3A33"    # 次要文字
-DIM = "#8A8478"     # 辅助线、坐标轴
-SAND = "#E3DACC"    # 浅沙色填充
-CORAL = "#D97757"   # 主强调色（珊瑚）
-TERRA = "#C15F3C"   # 深一点的赤陶
-TEAL = "#3F7F92"    # 冷色对比（少量用）
-SAGE = "#5E7D4E"    # 绿色（正确/通过）
-BERRY = "#B4453A"   # 红色（错误/警示）
-GOLD = "#C8963E"    # 金棕（不要用亮黄）
+THEME = os.environ.get("STUDIO_THEME", "light")
+
+if THEME == "dark":
+    # ---------- Flexoki Dark 配色（数学可视化深底主题） ----------
+    BG = "#100F0F"      # 暖黑底色（和 Remotion dark 主题一致）
+    PAPER = "#1C1B1A"   # 深炭纸色
+    INK = "#CECDC3"     # 主文字（暖灰白）
+    INK2 = "#878580"    # 次要文字
+    DIM = "#575653"     # 辅助线、坐标轴
+    SAND = "#282726"    # 深卡片填充
+    CORAL = "#D14D41"   # 支割线 / 橙红强调
+    TERRA = "#F28D35"   # 明亮橙色
+    TEAL = "#3AA99F"    # 青绿色
+    SAGE = "#879A39"    # 橄榄绿
+    BERRY = "#D14D41"   # 警示红
+    GOLD = "#D0A215"    # 黄色（原始角 α）
+else:
+    # ---------- 暖色调色板（Anthropic / Claude 风格，浅底暖色） ----------
+    BG = "#F5F0E8"      # 奶油底色（和 Remotion 一致）
+    PAPER = "#FAF9F5"   # 更亮的纸色，适合卡片/格子底
+    INK = "#141413"     # 正文
+    INK2 = "#3D3A33"    # 次要文字
+    DIM = "#8A8478"     # 辅助线、坐标轴
+    SAND = "#E3DACC"    # 浅沙色填充
+    CORAL = "#D97757"   # 主强调色（珊瑚）
+    TERRA = "#C15F3C"   # 深一点的赤陶
+    TEAL = "#3F7F92"    # 冷色对比（少量用）
+    SAGE = "#5E7D4E"    # 绿色（正确/通过）
+    BERRY = "#B4453A"   # 红色（错误/警示）
+    GOLD = "#C8963E"    # 金棕（不要用亮黄）
+
 PALETTE = [CORAL, TEAL, SAGE, GOLD, BERRY, TERRA]
 
 # 中文字体：GX 自带 Noto Sans CJK；CE 在 Mac 上用系统的苹方
@@ -62,8 +80,8 @@ def M(*tex: str, size: float = 56, color: str = INK, **kw):
     return m.MathTex(*tex, font_size=size, color=color, **kw)
 
 
-class TimedScene(m.Scene):
-    """按配音时间轴安排动画的场景。
+class _TimedMixin:
+    """按配音时间轴安排动画的通用逻辑。
 
     self.lines        这个片段里的每一句口播：.text .start .end（秒，相对片段开头）
     self.line(i)      第 i 句（从 0 开始）
@@ -119,13 +137,19 @@ class TimedScene(m.Scene):
     def play_until(self, t: float, *anims, min_time: float = 0.3, **kw) -> None:
         self.play(*anims, run_time=max(min_time, t - self.now()), **kw)
 
-    def play_line(self, i: int, *anims, frac: float = 0.9, lag: float = 0.0, **kw) -> None:
+    def play_line(self, i: int, *anims, frac: float = 0.9, lag: float = 0.0, max_dur: float | None = None, **kw) -> None:
         ln = self.line(i)
         self.wait_until(ln.start + lag)
-        self.play(*anims, run_time=max(0.3, (ln.end - ln.start) * frac - lag), **kw)
+        dur = max(0.3, (ln.end - ln.start) * frac - lag)
+        if max_dur is not None:
+            dur = min(dur, max_dur)
+        self.play(*anims, run_time=dur, **kw)
+
+    def _safe_bottom_targets(self):
+        return getattr(self, "mobjects", [])
 
     def _check_safe_bottom(self) -> None:
-        for mob in getattr(self, "mobjects", []):
+        for mob in self._safe_bottom_targets():
             try:
                 w = float(getattr(mob, "width", 0.0) or 0.0)
                 h = float(getattr(mob, "height", 0.0) or 0.0)
@@ -143,3 +167,14 @@ class TimedScene(m.Scene):
         dt = self.clip_len - self.now()
         if dt > 1e-3:
             self.wait(dt)
+
+
+class TimedScene(_TimedMixin, m.Scene):
+    """按配音时间轴安排动画的 2D 场景。"""
+
+
+class TimedThreeDScene(_TimedMixin, m.ThreeDScene):
+    """按配音时间轴安排动画的 3D 场景。"""
+
+    def _safe_bottom_targets(self):
+        return list(getattr(self.camera, "fixed_in_frame_mobjects", []) or [])

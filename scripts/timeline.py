@@ -191,7 +191,7 @@ def build_timeline(p: Project) -> dict:
         c["src"] = f"clips/{c['scene']}.mp4"
     tl = {"name": p.name, "title": sc.get("title") or p.name, "fps": FPS, "width": WIDTH, "height": HEIGHT,
           "total": total, "total_frames": int(round(total * FPS)), "caption": sc.get("caption"),
-          "audio": "mix.wav", "sections": secs, "clips": clips, "captions": cues}
+          "theme": sc.get("theme"), "audio": "mix.wav", "sections": secs, "clips": clips, "captions": cues}
     p.save("timeline.json", tl)
     srt = _srt(cues)
     p.path("captions.srt").write_text(srt, encoding="utf-8")

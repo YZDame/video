@@ -31,6 +31,7 @@ DEFAULTS = {
     "caption": "karaoke",  # karaoke=逐字点亮 / plain=整句 / none=不要字幕
     "lufs": "-15",         # 成片响度
     "engine": "gx",        # gx=ManimGX（默认）/ ce=ManimCE 兜底
+    "theme": "light",      # light=奶油浅底 / dark=Flexoki深底
 }
 
 
