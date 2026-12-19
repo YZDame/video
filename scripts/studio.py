@@ -3,9 +3,9 @@
   ./studio new 项目名          从 projects/_template 新建项目
   ./studio voice 项目名        配音（MiniMax 或 edge）+ 响度归一 + 排时间线 + 字幕
   ./studio inspect 项目名      用 manimgx inspect 快速检查排版并输出分镜图（不编视频）
-  ./studio manim 项目名        渲染 Manim 片段（默认 GX；--ce 全部改用 ManimCE；--draft 720p 草稿）
+  ./studio manim 项目名        渲染 Manim 片段（默认 GX；--ce 全部改用 ManimCE；--draft 720p 草稿；--4k 4K）
   ./studio mix 项目名          混音（人声 + 背景音乐 + 音效，-15 LUFS）
-  ./studio render 项目名       Remotion 合成导出 out/项目名.mp4
+  ./studio render 项目名       Remotion 合成导出 out/项目名.mp4（加 --4k 导出 3840x2160）
   ./studio preview 项目名      打开 Remotion Studio 边看边调
   ./studio all 项目名          以上全部按顺序跑一遍（没改动的步骤会自动跳过）
   ./studio api 查询/符号       查询 ManimGX / ManimCE / Matplotlib API 签名（支持 --engine gx|ce|matplotlib）
@@ -43,10 +43,10 @@ def cmd_voice(p: Project, force: bool, voice: str | None) -> None:
     print("▶ 时间线");   build_timeline(p)
 
 
-def cmd_manim(p: Project, engine: str | None, force: bool, only: str | None, draft: bool, jobs: int = 1) -> None:
+def cmd_manim(p: Project, engine: str | None, force: bool, only: str | None, draft: bool, jobs: int = 1, uhd: bool = False) -> None:
     from manim_render import render_clips
     print("▶ Manim 片段")
-    render_clips(p, engine=engine, force=force, only=only, draft=draft, jobs=jobs)
+    render_clips(p, engine=engine, force=force, only=only, draft=draft, jobs=jobs, uhd=uhd)
 
 
 def cmd_inspect(p: Project, only: str | None, jobs: int = 1) -> None:
@@ -86,7 +86,7 @@ def _props(p: Project) -> str:
     return str(p.path("timeline.json"))
 
 
-def cmd_render(p: Project, draft: bool) -> None:
+def cmd_render(p: Project, draft: bool, uhd: bool = False) -> None:
     props = _props(p)
     out = p.out / (f"{p.name}_draft.mp4" if draft else f"{p.name}.mp4")
     print(f"▶ Remotion 合成 → {out}")
@@ -94,6 +94,8 @@ def cmd_render(p: Project, draft: bool) -> None:
            f"--public-dir={p.build}", "--log=error"]
     if draft:
         cmd += ["--scale=0.5"]
+    elif uhd:
+        cmd += ["--scale=2"]
     t0 = time.time()
     if subprocess.run(cmd, cwd=REMOTION).returncode != 0:
         # macOS 首次启动 Chrome Headless Shell 会做安全校验，可能超时；自动重试一次
@@ -134,6 +136,7 @@ def main() -> None:
     ap.add_argument("--ce", action="store_true", help="Manim 全部改用 ManimCE 渲染")
     ap.add_argument("--scene", help="只渲染或检查这个 Manim 场景")
     ap.add_argument("--draft", action="store_true", help="草稿：Manim 720p / 成片半分辨率，更快")
+    ap.add_argument("--4k", dest="uhd", action="store_true", help="4K 超清：Manim 与成片均按 3840x2160 渲染")
     ap.add_argument("-j", "--jobs", type=int, default=1, help="并发渲染 Manim 片段数量")
     a = ap.parse_args()
     if a.cmd == "check":
@@ -150,11 +153,11 @@ def main() -> None:
     if a.cmd == "inspect":
         cmd_inspect(p, a.scene, jobs=a.jobs)
     if a.cmd in ("manim", "all"):
-        cmd_manim(p, engine, a.force, a.scene, a.draft, jobs=a.jobs)
+        cmd_manim(p, engine, a.force, a.scene, a.draft, jobs=a.jobs, uhd=a.uhd)
     if a.cmd in ("mix", "all"):
         cmd_mix(p)
     if a.cmd in ("render", "all"):
-        cmd_render(p, a.draft)
+        cmd_render(p, a.draft, a.uhd)
     if a.cmd == "preview":
         cmd_preview(p)
 

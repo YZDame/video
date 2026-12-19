@@ -1,59 +1,107 @@
-"""Shared mathematical engines, Flexoki Dark semantic palette, and reusable ManimGX components.
+"""Shared mathematical engines, semantic palette (aligned with studio_style), and reusable ManimGX components.
 
 Project: 《如果把一个角除以无理数，会发生什么？》
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
+import sys
 from typing import Iterable, Sequence
 
 import manimgx as m
 import numpy as np
 
+_MANIM_SCENES = Path(__file__).resolve().parent.parent.parent / "manim_scenes"
+if str(_MANIM_SCENES) not in sys.path:
+    sys.path.insert(0, str(_MANIM_SCENES))
+
+import studio_style as ss  # noqa: E402
+
 # =============================================================================
-# 1. Semantic Palette (Flexoki Dark — strictly consistent across all chapters)
+# 1. Semantic Palette (aligned with studio_style light cream / dark theme)
 # =============================================================================
-BG_DARK = "#100F0F"
-SURFACE_DARK = "#1C1B1A"
-CARD_DARK = "#282726"
-GRID_DARK = "#343331"
-INK = "#CECDC3"
-INK_BRIGHT = "#F2F0E5"
-MUTED = "#878580"
-AXIS_COLOR = "#6F6E69"
+if ss.THEME == "dark":
+    BG_COLOR = ss.BG
+    BG_DARK = ss.BG
+    SURFACE_DARK = ss.PAPER
+    CARD_DARK = ss.SAND
+    GRID_DARK = "#343331"
+    INK = ss.INK
+    INK_BRIGHT = "#F2F0E5"
+    MUTED = ss.INK2
+    AXIS_COLOR = "#6F6E69"
 
-# Semantic math roles (never repurpose across chapters)
-ALPHA_YELLOW = "#D0A215"      # 原始角 α
-ALPHA_BRIGHT = "#ECCB60"      # 原始角高亮
-BETA_TEAL = "#3AA99F"         # 分角后的角 β
-Q1_SECTOR = "#3AA99F"         # 第一象限及分角后的扇形区域
-Q1_STROKE = "#5ABDAC"
-BRANCH_CUT = "#D14D41"        # 正实轴与支割线
-BRANCH_BRIGHT = "#E46A5E"
-PROJ_LINE = "#B7B5AC"         # 低透明度灰白色投影辅助线
-NEW_POINT_ORANGE = "#F28D35"  # 最新产生的投影点（明亮橙色）
+    ALPHA_YELLOW = ss.GOLD
+    ALPHA_BRIGHT = "#ECCB60"
+    BETA_TEAL = ss.TEAL
+    Q1_SECTOR = ss.TEAL
+    Q1_STROKE = "#5ABDAC"
+    BRANCH_CUT = ss.CORAL
+    BRANCH_BRIGHT = "#E46A5E"
+    PROJ_LINE = "#B7B5AC"
+    NEW_POINT_ORANGE = ss.TERRA
 
-# 旋转层 k 对应的蓝-紫-青连续色阶
-LAYER_COLORS = [
-    "#8B7EC8",  # k = -3
-    "#5E409D",  # k = -2 (深紫)
-    "#4E5BB5",  # k = -1 (靛蓝紫)
-    "#205EA6",  # k =  0 (主蓝)
-    "#24837B",  # k = +1 (深青)
-    "#3AA99F",  # k = +2 (青绿)
-    "#5CA9C7",  # k = +3 (亮天青)
-]
+    LAYER_COLORS = [
+        "#8B7EC8",  # k = -3
+        "#5E409D",  # k = -2
+        "#4E5BB5",  # k = -1
+        "#205EA6",  # k =  0
+        "#24837B",  # k = +1
+        "#3AA99F",  # k = +2
+        "#5CA9C7",  # k = +3
+    ]
+    COVERAGE_SCALE = [
+        "#1C2B2D",
+        "#205EA6",
+        "#24837B",
+        "#3AA99F",
+        "#879A39",
+        "#D0A215",
+        "#F28D35",
+    ]
+else:
+    # Local repo standard: Anthropic / Claude warm cream palette (#F5F0E8)
+    BG_COLOR = ss.BG            # #F5F0E8
+    BG_DARK = ss.BG             # compatibility alias
+    SURFACE_DARK = ss.PAPER     # #FAF9F5 card surface
+    CARD_DARK = ss.SAND         # #E3DACC
+    GRID_DARK = "#CEC5B5"       # warm taupe card border & surface grid
+    INK = ss.INK                # #141413
+    INK_BRIGHT = ss.INK         # #141413
+    MUTED = "#5A544B"           # crisp secondary text on cream
+    AXIS_COLOR = ss.DIM         # #8A8478
 
-# 扇形覆盖重数色阶（0 次到 5+ 次覆盖）
-COVERAGE_SCALE = [
-    "#1C2B2D",
-    "#205EA6",
-    "#24837B",
-    "#3AA99F",
-    "#879A39",
-    "#D0A215",
-    "#F28D35",
-]
+    ALPHA_YELLOW = ss.GOLD      # #C8963E (original angle alpha)
+    ALPHA_BRIGHT = "#9E6E14"    # deep gold for high-contrast text on paper
+    BETA_TEAL = ss.TEAL         # #3F7F92 (divided angle beta)
+    Q1_SECTOR = "#2D857E"       # rich teal for Q1 / projected sectors
+    Q1_STROKE = "#236862"       # deep teal stroke & Q1 labels
+    BRANCH_CUT = ss.BERRY       # #B4453A (+Re cut & punctured origin)
+    BRANCH_BRIGHT = "#983228"   # deep berry for high-contrast cut labels
+    PROJ_LINE = "#6B655B"       # medium-dark warm gray projection dashed line
+    NEW_POINT_ORANGE = ss.TERRA # #C15F3C (warm terracotta/coral newest point)
+
+    # Cool slate-indigo-blue sheet colors so Q1_SECTOR teal pops clearly on top
+    LAYER_COLORS = [
+        "#8D84BA",  # k = -3
+        "#6B5CA5",  # k = -2
+        "#4E659E",  # k = -1
+        "#386E8C",  # k =  0
+        "#4B8196",  # k = +1
+        "#6495A6",  # k = +2
+        "#7CA7B3",  # k = +3
+    ]
+    # 0 to 6+ coverage multiplicity scale on cream background
+    COVERAGE_SCALE = [
+        ss.SAND,    # 0: uncovered (#E3DACC)
+        "#9BBCC4",  # 1
+        ss.TEAL,    # 2 (#3F7F92)
+        ss.SAGE,    # 3 (#5E7D4E)
+        ss.GOLD,    # 4 (#C8963E)
+        ss.CORAL,   # 5 (#D97757)
+        ss.BERRY,   # 6+ (#B4453A)
+    ]
 
 
 def layer_color(k: int) -> str:
@@ -236,11 +284,11 @@ def root_surface_point(
 
 def root_phase_rgba(phi: np.ndarray, opacity: float = 0.76) -> np.ndarray:
     """Smooth cyclic color encoding Im(w) and branch phase phi = theta/n."""
-    # Blend smoothly across 4 Flexoki tones around the cycle phi in [0, 2*pi]
-    c0 = hex_to_rgba("#3AA99F", opacity)[:3]  # phi = 0 (+real)
-    c1 = hex_to_rgba("#205EA6", opacity)[:3]  # phi = pi/2 (+imag)
-    c2 = hex_to_rgba("#D14D41", opacity)[:3]  # phi = pi (-real)
-    c3 = hex_to_rgba("#D0A215", opacity)[:3]  # phi = 3pi/2 (-imag)
+    # Blend smoothly across 4 semantic tones around the cycle phi in [0, 2*pi]
+    c0 = hex_to_rgba(BETA_TEAL, opacity)[:3]    # phi = 0 (+real)
+    c1 = hex_to_rgba("#385E99", opacity)[:3]    # phi = pi/2 (+imag)
+    c2 = hex_to_rgba(BRANCH_CUT, opacity)[:3]   # phi = pi (-real)
+    c3 = hex_to_rgba(ALPHA_YELLOW, opacity)[:3] # phi = 3pi/2 (-imag)
     palette = np.array([c0, c1, c2, c3, c0])
     t = np.mod(phi, 2.0 * np.pi) / (2.0 * np.pi) * 4.0
     idx = np.floor(t).astype(int) % 4
@@ -662,7 +710,7 @@ class RootRiemannSurface:
             fill_opacity=opacity,
             stroke_width=0.5,
             stroke_color=GRID_DARK,
-            checkerboard_colors=["#3AA99F", "#3AA99F"],
+            checkerboard_colors=[BETA_TEAL, BETA_TEAL],
         )
         uc, vc = self.surface.grid
         th_centers = (np.arange(vc) + 0.5) * (n * tau / vc)

@@ -31,7 +31,8 @@ DEFAULTS = {
     "caption": "karaoke",  # karaoke=逐字点亮 / plain=整句 / none=不要字幕
     "lufs": "-15",         # 成片响度
     "engine": "gx",        # gx=ManimGX（默认）/ ce=ManimCE 兜底
-    "theme": "light",      # light=奶油浅底 / dark=Flexoki深底
+    "theme": "light",      # light=奶油浅底 / dark=Flexoki深底 / 3b1b=纯黑3Blue1Brown风格
+    "chapter_bar": "auto", # auto=3b1b且含@chapter时开启 / true / false
 }
 
 
@@ -99,6 +100,7 @@ class Section:
     card: tuple[str, str] | None = None   # @card 主标题 | 副标题
     hold: float | None = None         # @hold 秒（无配音段落的时长，或最短时长）
     pause: float | None = None        # @pause 秒（本段之后的停顿）
+    chapter: str | None = None        # @chapter 章节进度条标题
     sfx: list[tuple[str, float]] = field(default_factory=list)   # @sfx 名称 偏移秒
 
     @property
@@ -159,11 +161,13 @@ def parse_script(path: Path) -> Script:
                 s.hold = float(arg)
             elif cmd == "pause":
                 s.pause = float(arg)
+            elif cmd == "chapter":
+                s.chapter = arg
             elif cmd == "sfx":
                 p = arg.split()
                 s.sfx.append((p[0], float(p[1]) if len(p) > 1 else 0.0))
             else:
-                die(f"不认识的指令 @{cmd}（可用：@manim @remotion @card @hold @pause @sfx）")
+                die(f"不认识的指令 @{cmd}（可用：@manim @remotion @card @hold @pause @chapter @sfx）")
             continue
         if " || " in ln:
             sp, dp = ln.split(" || ", 1)

@@ -11,6 +11,7 @@ You are an expert mathematical animator and pedagogical visualization designer. 
 
 ## Stage 1: Pedagogical Framing & Paradigm Selection
 Read [references/framing-and-storyboard.md](references/framing-and-storyboard.md) for the full design methodology. Before coding, clarify:
+0. **Reverse Knowledge Tree (complex/multi-concept topics only)**: Follow Part 0 in [references/framing-and-storyboard.md](references/framing-and-storyboard.md) to recursively map prerequisites down to the audience baseline into a minimal DAG, order them bottom-up, and assign each retained node a math anchor + visual metaphor before picking the teaching paradigm.
 1. **Core Question & Answer**: State the single question the animation answers (*What / Why / How*) and its concise one-sentence answer.
 2. **Teaching Paradigm** (pick the sharpest lens):
    - **Duality (对偶)**: Every algebraic symbol maps to a visible geometric entity on screen.
@@ -83,6 +84,7 @@ Never treat a passing exit code alone as finished work—visually verify layout 
   manim -ql scene.py MainScene   # fast draft
   manim -qh scene.py MainScene   # 1080p60 final
   ```
+- **Pre-Render Static Gate (ManimCE fallback scenes)**: When `manimgx inspect` cannot validate CE-only features (`@manim Scene ce` or standalone CE), run `python3 -m py_compile <scene_file>` and verify raw `MathTex(r"...")` strings, `self.finish()` (when in `TimedScene`), and `SAFE_BOTTOM` clearance before running a slow ManimCE render.
 
 ---
 

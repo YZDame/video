@@ -4,11 +4,21 @@ Distilled from ManimCat's `problem-framing` and `concept-designer` architecture.
 
 ---
 
+## Part 0: Reverse Knowledge Tree (For Complex / Multi-Concept Topics)
+
+Use this step for multi-scene explainers, advanced theorems, or paper-to-video topics with non-obvious prerequisites; skip it for short single-concept exercises where prerequisites are already clear.
+
+1. **Recursive Prerequisite Discovery**: Starting from the target concept, recursively ask *"What must the viewer understand BEFORE this?"* until reaching the target audience's assumed baseline (e.g., high-school algebra/geometry or first-year calculus), forming a minimal prerequisite DAG.
+2. **Topological Ordering & Pruning**: Order the teaching arc bottom-up along the DAG so each prerequisite is introduced right before it pays off; explicitly prune tangential branches into the "out of scope" list to prevent bloating the video.
+3. **Node-to-Anchor Mapping**: Assign each retained node a **math anchor** (the exact formula or invariant) and a **visual metaphor** so color coding and object identity stay consistent across consecutive `@manim` scenes.
+
+---
+
 ## Part 1: Problem Framing (Before Storyboarding)
 
 Answer these three framing questions before placing any mobject on screen:
 
-1. **One Question, One Answer**: State a single clear question (*What*, *Why*, or *How*) and a one-sentence answer. Define the audience prerequisites and what is deliberately out of scope.
+1. **One Question, One Answer**: State a single clear question (*What*, *Why*, or *How*) and a one-sentence answer. Define the audience prerequisites and what is deliberately out of scope (for complex topics, derive both from Part 0).
 2. **Teaching Paradigm** (pick the best fit):
    - **对偶 (Duality)**: Every symbol in the formula corresponds to a visible geometric entity (length, area, angle, vector).
    - **破解 (Paradox)**: Show a surprising or counter-intuitive phenomenon first, then peel back the hidden mechanism.

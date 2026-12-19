@@ -26,7 +26,21 @@ else:
 
 THEME = os.environ.get("STUDIO_THEME", "light")
 
-if THEME == "dark":
+if THEME == "3b1b":
+    # ---------- 3Blue1Brown 经典深黑配色 ----------
+    BG = "#000000"      # 纯黑背景
+    PAPER = "#111318"   # 极深蓝灰（仅在必须使用卡片时）
+    INK = "#ECECEC"     # 主文字
+    INK2 = "#A0A8B8"    # 次要文字
+    DIM = "#555A66"     # 辅助线、坐标轴
+    SAND = "#222630"    # 填充
+    CORAL = "#FC6255"   # 3b1b Red
+    TERRA = "#FF862F"   # 3b1b Orange
+    TEAL = "#58C4DD"    # 3b1b Blue
+    SAGE = "#83C167"    # 3b1b Green
+    BERRY = "#FC6255"   # 3b1b Red
+    GOLD = "#F0AC5F"    # 3b1b Gold / Yellow-Orange
+elif THEME == "dark":
     # ---------- Flexoki Dark 配色（数学可视化深底主题） ----------
     BG = "#100F0F"      # 暖黑底色（和 Remotion dark 主题一致）
     PAPER = "#1C1B1A"   # 深炭纸色
@@ -57,9 +71,26 @@ else:
 
 PALETTE = [CORAL, TEAL, SAGE, GOLD, BERRY, TERRA]
 
-# 中文字体：GX 自带 Noto Sans CJK；CE 在 Mac 上用系统的苹方
-FONT = "Noto Sans CJK SC" if ENGINE == "gx" else os.environ.get("CE_FONT", "PingFang SC")
+# 3b1b 便捷颜色常量
+BLUE_3B1B = "#58C4DD"
+TEAL_3B1B = "#5CD0B3"
+YELLOW_3B1B = "#F7D154"
+GREEN_3B1B = "#83C167"
+RED_3B1B = "#FC6255"
+PURPLE_3B1B = "#9A72AC"
+ORANGE_3B1B = "#FF862F"
+
+# 中文字体：3b1b 主题用衬线体 Songti SC（配合 New Computer Modern Math）；其余主题 GX 用 Noto Sans CJK / CE 用苹方
+if THEME == "3b1b":
+    FONT = os.environ.get("STUDIO_SERIF_FONT", "Songti SC")
+else:
+    FONT = "Noto Sans CJK SC" if ENGINE == "gx" else os.environ.get("CE_FONT", "PingFang SC")
 SAFE_BOTTOM = -2.6   # 这条线以下留给 Remotion 字幕
+
+SERIF_PREAMBLE = (
+    '#set text(font: ("New Computer Modern", "Songti SC"))\n'
+    '#show math.equation: set text(font: ("New Computer Modern Math", "Songti SC"))\n'
+)
 
 m.config.background_color = BG
 m.config.frame_rate = 30
@@ -72,11 +103,22 @@ m.Tex.set_default(color=INK)
 
 def T(text: str, size: float = 40, color: str = INK, **kw):
     """中文文字。"""
+    if THEME == "3b1b" and ENGINE == "gx":
+        kw.setdefault("typst_preamble", SERIF_PREAMBLE)
     return m.Text(text, font=FONT, font_size=size, color=color, **kw)
+
+
+def TX(text: str, size: float = 36, color: str = INK, **kw):
+    """LaTeX 混排文字（支持中文 + 行内 $...$ 公式，3b1b 模式下强制衬线字体回退）。"""
+    if THEME == "3b1b" and ENGINE == "gx":
+        kw.setdefault("typst_preamble", SERIF_PREAMBLE)
+    return m.Tex(text, font_size=size, color=color, **kw)
 
 
 def M(*tex: str, size: float = 56, color: str = INK, **kw):
     """公式（LaTeX 写法；GX 内部转 Typst，不用装 LaTeX）。"""
+    if THEME == "3b1b" and ENGINE == "gx":
+        kw.setdefault("typst_preamble", SERIF_PREAMBLE)
     return m.MathTex(*tex, font_size=size, color=color, **kw)
 
 

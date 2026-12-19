@@ -1,11 +1,12 @@
 """Render 1920x1080 cover PNG (`out/cover.png`) for 《如果把一个角除以无理数？》.
 
 Combines a ManimGX 3D still (central luminous helicoid + left original unit circle + right dense
-irrational rotation circle) with clean radial bloom and restrained Flexoki Dark typography via Pillow.
+irrational rotation circle) with clean warm-cream typography via Pillow matching studio_style.
 """
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -24,7 +25,7 @@ import math_models as mm  # noqa: E402
 
 class CoverBackdrop(m.ThreeDScene):
     def construct(self) -> None:
-        self.camera.background_color = mm.BG_DARK
+        self.camera.background_color = mm.BG_COLOR
         self.set_camera_orientation(phi=64.0 * m.DEGREES, theta=-52.0 * m.DEGREES)
 
         # Central luminous multi-sheet helicoid
@@ -83,10 +84,12 @@ def main() -> None:
     out_png = PROJ / "out" / "cover.png"
     out_png.parent.mkdir(parents=True, exist_ok=True)
 
+    env = dict(os.environ, STUDIO_THEME="light", PYTHONPATH=f"{PROJ}:{ROOT / 'manim_scenes'}")
     subprocess.run(
         [str(gx), "render", str(Path(__file__).resolve()), "CoverBackdrop", "-o", str(raw_mp4), "-r", "1920x1080", "--fps", "30", "--crf", "16", "--preset", "fast"],
         check=True,
         cwd=PROJ,
+        env=env,
     )
     subprocess.run(
         ["ffmpeg", "-y", "-v", "error", "-i", str(raw_mp4), "-vframes", "1", str(raw_png)],
@@ -95,11 +98,10 @@ def main() -> None:
 
     base = Image.open(raw_png).convert("RGBA")
 
-    # Subtle radial glow behind central helicoid & orange dot
+    # Subtle warm cream highlight behind central helicoid
     glow = Image.new("RGBA", base.size, (0, 0, 0, 0))
     gdraw = ImageDraw.Draw(glow)
-    gdraw.ellipse([540, 260, 1380, 960], fill=(58, 169, 159, 34))
-    gdraw.ellipse([690, 360, 1230, 860], fill=(32, 94, 166, 30))
+    gdraw.ellipse([540, 260, 1380, 960], fill=(250, 249, 245, 70))
     glow = glow.filter(ImageFilter.GaussianBlur(radius=95))
 
     comp = Image.alpha_composite(base, glow)
@@ -112,15 +114,15 @@ def main() -> None:
         return ImageFont.load_default()
 
     f_title = _load_font([
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+        "/System/Library/Fonts/Supplemental/Songti.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc",
         "/System/Library/Fonts/STHeiti Medium.ttc",
         "/System/Library/Fonts/Hiragino Sans GB.ttc",
         "/System/Library/Fonts/PingFang.ttc",
-        "/System/Library/Fonts/Supplemental/Songti.ttc",
     ], 86)
     f_sub = _load_font([
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/System/Library/Fonts/PingFang.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/System/Library/Fonts/Hiragino Sans GB.ttc",
         "/System/Library/Fonts/Supplemental/Songti.ttc",
     ], 40)
@@ -128,24 +130,23 @@ def main() -> None:
     title_text = "如果把一个角除以无理数？"
     sub_text = "从高中三角函数到黎曼面"
 
-    # Center top title block cleanly above the helicoid
+    # Center top title block cleanly above the helicoid (studio light INK #141413)
     tb = draw.textbbox((0, 0), title_text, font=f_title)
     tw = tb[2] - tb[0]
     tx = (1920 - tw) // 2
     ty = 72
-    draw.text((tx, ty + 3), title_text, font=f_title, fill=(0, 0, 0, 160))
-    draw.text((tx, ty), title_text, font=f_title, fill=(242, 240, 229, 255))
+    draw.text((tx, ty), title_text, font=f_title, fill=(20, 20, 19, 255))
 
-    # Thin gold-to-teal accent divider
+    # Thin coral-to-teal accent divider
     line_y = ty + 128
-    draw.rectangle([790, line_y, 960, line_y + 4], fill=(208, 162, 21, 255))
-    draw.rectangle([960, line_y, 1130, line_y + 4], fill=(58, 169, 159, 255))
+    draw.rectangle([790, line_y, 960, line_y + 5], fill=(217, 119, 87, 255))
+    draw.rectangle([960, line_y, 1130, line_y + 5], fill=(63, 127, 146, 255))
 
     sb = draw.textbbox((0, 0), sub_text, font=f_sub)
     sw = sb[2] - sb[0]
     sx = (1920 - sw) // 2
-    sy = line_y + 22
-    draw.text((sx, sy), sub_text, font=f_sub, fill=(183, 181, 172, 255))
+    sy = line_y + 24
+    draw.text((sx, sy), sub_text, font=f_sub, fill=(61, 58, 51, 255))
 
     comp.convert("RGB").save(out_png, "PNG")
     print(f"✓ Cover saved to {out_png}")

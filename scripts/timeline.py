@@ -162,6 +162,7 @@ def build_timeline(p: Project) -> dict:
         secs.append({"id": s.id, "title": s.title, "start": round(start, 3), "dur": round(dur, 3),
                      "kind": "manim" if s.manim else "card" if s.card else "remotion" if s.remotion else "bullets",
                      "manim": s.manim, "engine": s.manim_engine, "remotion": s.remotion,
+                     "chapter": s.chapter,
                      "card": {"main": s.card[0], "sub": s.card[1]} if s.card else None,
                      "lines": lines, "sfx": [{"name": n, "at": round(start + o, 3)} for n, o in s.sfx],
                      "audio": f"audio/{s.id}.wav" if s.lines else None})
@@ -189,9 +190,20 @@ def build_timeline(p: Project) -> dict:
     for c in clips:
         c["dur"] = round(c["end"] - c["start"], 4)
         c["src"] = f"clips/{c['scene']}.mp4"
+    # 构建底部章节进度条（基于 @chapter 标记）
+    chapters = []
+    chap_starts = [(i, s) for i, s in enumerate(secs) if s.get("chapter")]
+    if chap_starts:
+        content_end = secs[-2]["vend"] if (len(secs) >= 2 and secs[-1]["kind"] == "card") else total
+        for idx, (si, sec) in enumerate(chap_starts):
+            ch_end = chap_starts[idx + 1][1]["vstart"] if idx + 1 < len(chap_starts) else content_end
+            chapters.append({"title": sec["chapter"], "start": sec["vstart"], "end": round(ch_end, 4)})
+    cb_setting = sc.get("chapter_bar")
+    chapter_bar = (cb_setting == "true") or (cb_setting == "auto" and sc.get("theme") == "3b1b" and len(chapters) > 0)
     tl = {"name": p.name, "title": sc.get("title") or p.name, "fps": FPS, "width": WIDTH, "height": HEIGHT,
           "total": total, "total_frames": int(round(total * FPS)), "caption": sc.get("caption"),
-          "theme": sc.get("theme"), "audio": "mix.wav", "sections": secs, "clips": clips, "captions": cues}
+          "theme": sc.get("theme"), "chapter_bar": chapter_bar, "chapters": chapters,
+          "audio": "mix.wav", "sections": secs, "clips": clips, "captions": cues}
     p.save("timeline.json", tl)
     srt = _srt(cues)
     p.path("captions.srt").write_text(srt, encoding="utf-8")

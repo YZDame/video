@@ -1,8 +1,8 @@
 """ManimGX scenes for 《如果把一个角除以无理数，会发生什么？》.
 
 All 9 scenes synchronize strictly with build/manim/<Scene>.timing.json via TimedScene / TimedThreeDScene,
-share semantic Flexoki Dark colors and exact math engines from math_models.py, and keep all 2D / fixed-in-frame
-elements strictly above SAFE_BOTTOM = -2.6.
+share semantic colors (following studio_style) and exact math engines from math_models.py, and keep all
+2D / fixed-in-frame elements strictly above SAFE_BOTTOM = -2.6.
 """
 from __future__ import annotations
 
@@ -38,9 +38,9 @@ def dark_card(content: m.Mobject, buff: float = 0.22, border_color: str = mm.GRI
         height=content.height + 2 * buff,
         corner_radius=0.14,
         fill_color=mm.SURFACE_DARK,
-        fill_opacity=0.86,
+        fill_opacity=0.94,
         stroke_color=border_color,
-        stroke_width=1.4,
+        stroke_width=1.6,
     ).move_to(content.get_center())
     return m.VGroup(bg, content)
 

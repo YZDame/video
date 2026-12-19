@@ -55,21 +55,21 @@ def timing_for(tl: dict, clip: dict) -> dict:
 
 
 def _render_one(p: Project, tl: dict, clip: dict, scene_file: Path, style_text: str, models_text: str,
-                theme: str, engine: str | None, force: bool, draft: bool) -> dict | None:
+                theme: str, engine: str | None, force: bool, draft: bool, uhd: bool = False) -> dict | None:
     name = clip["scene"]
     eng = engine or clip.get("engine") or p.script.get("engine")
     timing = timing_for(tl, clip)
     tpath = p.path("manim", f"{name}.timing.json")
     tpath.write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
     out = p.path("clips", f"{name}.mp4")
-    h = sha(timing, scene_file.read_text(encoding="utf-8"), style_text, models_text, theme, eng, draft)
+    h = sha(timing, scene_file.read_text(encoding="utf-8"), style_text, models_text, theme, eng, draft, uhd and not draft)
     hfile = p.path("manim", f"{name}.hash")
     if not force and out.exists() and hfile.exists() and hfile.read_text() == h:
         with _PRINT_LOCK:
             print(f"  {name}: 场景和时间都没变，沿用已有片段")
         return None
     env = _manim_env(p, tpath, eng)
-    w, hgt = (1280, 720) if draft else (WIDTH, HEIGHT)
+    w, hgt = (1280, 720) if draft else ((3840, 2160) if uhd else (WIDTH, HEIGHT))
     t0 = time.time()
     if eng == "gx":
         cmd = [str(GX), "render", str(scene_file), name, "-o", str(out), "-r", f"{w}x{hgt}",
@@ -86,7 +86,7 @@ def _render_one(p: Project, tl: dict, clip: dict, scene_file: Path, style_text: 
                 )
     elif eng == "ce":
         media = p.path("manim", f"ce_media_{name}")
-        q = "-ql" if draft else "-qh"
+        q = "-ql" if draft else ("-qk" if uhd else "-qh")
         cmd = [_ce_bin(), "render", q, "--fps", str(FPS), "--media_dir", str(media), "-o", name,
                str(scene_file), name]
         r = subprocess.run(cmd, env=env, cwd=p.dir, text=True, capture_output=True)
@@ -110,7 +110,7 @@ def _render_one(p: Project, tl: dict, clip: dict, scene_file: Path, style_text: 
 
 
 def render_clips(p: Project, engine: str | None = None, force: bool = False, only: str | None = None,
-                 draft: bool = False, jobs: int = 1) -> list[dict]:
+                 draft: bool = False, jobs: int = 1, uhd: bool = False) -> list[dict]:
     tl = p.load("timeline.json")
     scene_file = p.dir / "scenes.py"
     if tl["clips"] and not scene_file.exists():
@@ -124,13 +124,13 @@ def render_clips(p: Project, engine: str | None = None, force: bool = False, onl
     try:
         if jobs <= 1 or len(selected) <= 1:
             for clip in selected:
-                res = _render_one(p, tl, clip, scene_file, style_text, models_text, theme, engine, force, draft)
+                res = _render_one(p, tl, clip, scene_file, style_text, models_text, theme, engine, force, draft, uhd)
                 if res:
                     report.append(res)
         else:
             with ThreadPoolExecutor(max_workers=jobs) as ex:
                 futs = [
-                    ex.submit(_render_one, p, tl, clip, scene_file, style_text, models_text, theme, engine, force, draft)
+                    ex.submit(_render_one, p, tl, clip, scene_file, style_text, models_text, theme, engine, force, draft, uhd)
                     for clip in selected
                 ]
                 for fut in as_completed(futs):

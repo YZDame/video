@@ -48,13 +48,28 @@ def escape_ass_text(text: str) -> str:
     return "".join(table.get(ch, ch) for ch in text)
 
 
-def ass_header(res_x: int = 1920, res_y: int = 1080) -> str:
-    # Two-layer Flexoki Dark pill matching Remotion Captions.tsx:
-    # - FlexokiPillBg (Layer 0): continuous BorderStyle=3 opaque box (#1B1A19, border shadow #2D2C2A),
-    #   invisible text (&HFF...), NO {\k} splits so zero vertical seams appear between glyphs.
-    # - FlexokiText   (Layer 1): identical font/metrics/alignment, borderless text with {\k} split:
-    #   PrimaryColour = #FFFCF0 (&H00F0FCFF), SecondaryColour = #6F6E69 (&H00696E69).
+def ass_header(res_x: int = 1920, res_y: int = 1080, theme: str = "light") -> str:
     font_name = "PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC"
+    if theme == "dark":
+        pill_style = (
+            f"Style: PillBg,{font_name},44,&HFFF0FCFF,&HFF696E69,&H14191A1B,&H40000000,"
+            "0,0,0,0,100,100,1,0,3,16,3,2,120,120,40,1"
+        )
+        text_style = (
+            f"Style: TextFg,{font_name},44,&H00F0FCFF,&H00696E69,&H00000000,&H00000000,"
+            "0,0,0,0,100,100,1,0,1,0,0,2,120,120,40,1"
+        )
+    else:
+        # Light warm paper pill matching Remotion Captions.tsx:
+        # bg rgba(250,249,245,0.94) -> &H0FF5F9FA, active #141413 -> &H00131414, inactive #B3ADA2 -> &H00A2ADB3
+        pill_style = (
+            f"Style: PillBg,{font_name},46,&HFF131414,&HFFA2ADB3,&H0FF5F9FA,&H201E3C50,"
+            "0,0,0,0,100,100,1,0,3,16,2,2,120,120,56,1"
+        )
+        text_style = (
+            f"Style: TextFg,{font_name},46,&H00131414,&H00A2ADB3,&H00000000,&H00000000,"
+            "0,0,0,0,100,100,1,0,1,0,0,2,120,120,56,1"
+        )
     return (
         "[Script Info]\n"
         "Title: From Angle Division to Riemann Surfaces\n"
@@ -68,10 +83,8 @@ def ass_header(res_x: int = 1920, res_y: int = 1080) -> str:
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, "
         "Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: FlexokiPillBg,{font_name},44,&HFFF0FCFF,&HFF696E69,&H14191A1B,&H40000000,"
-        "0,0,0,0,100,100,1,0,3,16,3,2,120,120,40,1\n"
-        f"Style: FlexokiText,{font_name},44,&H00F0FCFF,&H00696E69,&H00000000,&H00000000,"
-        "0,0,0,0,100,100,1,0,1,0,0,2,120,120,40,1\n\n"
+        f"{pill_style}\n"
+        f"{text_style}\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
@@ -90,7 +103,7 @@ def build_karaoke_dialogues(
 
     # Layer 0: Single continuous background pill without {\k} tags (note fade applies to \3a & \4a only)
     plain_escaped = escape_ass_text(text)
-    bg_line = f"Dialogue: 0,{st_str},{et_str},FlexokiPillBg,,0,0,0,,{{\\fad(120,120)}}{plain_escaped}"
+    bg_line = f"Dialogue: 0,{st_str},{et_str},PillBg,,0,0,0,,{{\\fad(120,120)}}{plain_escaped}"
 
     # Layer 1: Borderless karaoke text aligned identically over Layer 0
     if chars and len(chars) == len(text):
@@ -105,12 +118,13 @@ def build_karaoke_dialogues(
         body = "".join(parts)
     else:
         body = f"{{\\fad(120,120)}}{plain_escaped}"
-    fg_line = f"Dialogue: 1,{st_str},{et_str},FlexokiText,,0,0,0,,{body}"
+    fg_line = f"Dialogue: 1,{st_str},{et_str},TextFg,,0,0,0,,{body}"
     return [bg_line, fg_line]
 
 
 def generate_ass(tl: dict, out_path: Path) -> int:
-    lines = [ass_header(tl.get("width", 1920), tl.get("height", 1080))]
+    theme = tl.get("theme") or "light"
+    lines = [ass_header(tl.get("width", 1920), tl.get("height", 1080), theme=theme)]
     cues = tl.get("captions", [])
     for cue in cues:
         lines.extend(
@@ -137,9 +151,11 @@ def run_test_ass(tl: dict) -> None:
 
     # Escape path safely for ffmpeg ass= filter
     ass_escaped = str(test_ass).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+    theme = tl.get("theme") or "light"
+    bg_hex = "#100F0F" if theme == "dark" else "#F5F0E8"
     cmd = [
         "ffmpeg", "-y", "-v", "error",
-        "-f", "lavfi", "-i", "color=c=#100F0F:s=1920x1080:r=30:d=4",
+        "-f", "lavfi", "-i", f"color=c={bg_hex}:s=1920x1080:r=30:d=4",
         "-vf", f"ass=filename='{ass_escaped}'",
         "-ss", "2.0", "-vframes", "1",
         str(test_png),
@@ -275,6 +291,8 @@ def main() -> None:
     ass_escaped = str(ass_path).replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
     filter_parts: list[str] = []
     concat_labels: list[str] = []
+    theme = tl.get("theme") or "light"
+    fade_hex = "0x100F0F" if theme == "dark" else "0xF5F0E8"
     for idx, seg in enumerate(segments):
         n_fr = seg["n_frames"]
         base = (
@@ -284,7 +302,7 @@ def main() -> None:
         )
         if seg["kind"] == "manim":
             fade_n = 8
-            base += f",fade=t=in:s=0:n={fade_n}:c=0x100F0F,fade=t=out:s={n_fr - fade_n}:n={fade_n}:c=0x100F0F"
+            base += f",fade=t=in:s=0:n={fade_n}:c={fade_hex},fade=t=out:s={n_fr - fade_n}:n={fade_n}:c={fade_hex}"
         lbl = f"[v{idx}]"
         filter_parts.append(f"{base}{lbl}")
         concat_labels.append(lbl)

@@ -36,9 +36,29 @@ export const DARK_C: typeof C = {
   border: "rgba(206,205,195,0.14)",
 };
 
-export const palette = (theme?: "light" | "dark") => (theme === "dark" ? DARK_C : C);
+// 3Blue1Brown 经典纯黑深底主题
+export const THREE_B1B_C: typeof C = {
+  bg: "#000000",
+  paper: "#111318",
+  card: "#141821",
+  ink: "#ECECEC",
+  inkBright: "#FFFFFF",
+  ink2: "#A0A8B8",
+  dim: "#555A66",
+  sand: "#222630",
+  coral: "#FC6255",
+  terra: "#FF862F",
+  teal: "#58C4DD",
+  sage: "#83C167",
+  berry: "#FC6255",
+  gold: "#F0AC5F",
+  border: "rgba(255,255,255,0.12)",
+};
+
+export const palette = (theme?: "light" | "dark" | "3b1b") =>
+  theme === "3b1b" ? THREE_B1B_C : theme === "dark" ? DARK_C : C;
 
 // Mac 上优先用苹方 / 宋体，其他机器退回 Noto CJK
 export const SANS = "'Noto Sans CJK SC','PingFang SC','Noto Sans SC','Hiragino Sans GB',sans-serif";
-export const SERIF = "'Noto Serif CJK SC','Songti SC','Noto Serif SC','STSong',serif";
+export const SERIF = "'New Computer Modern','STIX Two Text','Songti SC','Noto Serif CJK SC','STSong',serif";
 export const MONO = "'SF Mono','Menlo','DejaVu Sans Mono',monospace";

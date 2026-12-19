@@ -1,9 +1,8 @@
 ---
 title: 如果把一个角除以无理数，会发生什么？
-voice: edge
-edge_voice: zh-CN-YunyangNeural
+voice: minimax
 speed: 1.04
-theme: dark
+theme: light
 bgm: auto
 bgm_db: -24
 caption: karaoke
