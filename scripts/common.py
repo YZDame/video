@@ -180,10 +180,37 @@ def parse_script(path: Path) -> Script:
     return Script(meta, secs)
 
 
+VERSION = re.compile(r"v[1-9][0-9]*")
+
+
+def project_path(name: str) -> Path:
+    """Resolve topic/vN and legacy topic-vN. A bare topic keeps selecting the first edition."""
+    topic, sep, version = name.rstrip("/").partition("/")
+    if not sep:
+        prefix, _, suffix = topic.rpartition("-")
+        if prefix and VERSION.fullmatch(suffix):
+            topic, version = prefix, suffix
+    if not topic or topic.startswith(".") or (version and not VERSION.fullmatch(version)):
+        die(f"无效项目名 {name!r}，请使用 项目名 或 项目名/v2")
+    base = PROJECTS / topic
+    if not version and (base / "v1" / "script.md").is_file():
+        version = "v1"
+    return base / version if version else base
+
+
+def output_name(directory: Path) -> str:
+    """Keep flat filenames for timelines, MP4 and SRT, independent of the folder layout."""
+    if directory.parent == PROJECTS:
+        return directory.name
+    topic = directory.parent.name
+    return topic if directory.name == "v1" else f"{topic}-{directory.name}"
+
+
 class Project:
     def __init__(self, name: str):
-        self.name = name
-        self.dir = PROJECTS / name
+        self.dir = project_path(name)
+        self.name = output_name(self.dir)
+        self.id = self.dir.relative_to(PROJECTS).as_posix()
         if not (self.dir / "script.md").exists():
             die(f"找不到 {self.dir}/script.md（先运行 ./studio new {name}）")
         self.build = self.dir / "build"

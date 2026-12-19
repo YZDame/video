@@ -4,15 +4,14 @@ from __future__ import annotations
 import math
 import os
 from pathlib import Path
-import subprocess
 import sys
 
 import manimgx as m
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter
 
 PROJ = Path(__file__).resolve().parent
-ROOT = PROJ.parent.parent
+ROOT = next(p for p in PROJ.parents if (p / "studio").is_file())
 sys.path.insert(0, str(PROJ))
 sys.path.insert(0, str(ROOT / "manim_scenes"))
 
@@ -78,25 +77,10 @@ class CoverBackdrop(m.ThreeDScene):
 
 
 def main() -> None:
-    gx = ROOT / ".venv" / "bin" / "manimgx"
-    raw_mp4 = PROJ / "build" / "cover_raw.mp4"
-    raw_png = PROJ / "build" / "cover_raw.png"
-    out_png = PROJ / "out" / "cover.png"
-    out_png.parent.mkdir(parents=True, exist_ok=True)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from video_studio.cover import load_font, render_backdrop
 
-    env = dict(os.environ, STUDIO_THEME="3b1b", PYTHONPATH=f"{PROJ}:{ROOT / 'manim_scenes'}")
-    subprocess.run(
-        [str(gx), "render", str(Path(__file__).resolve()), "CoverBackdrop", "-o", str(raw_mp4), "-r", "1920x1080", "--fps", "30", "--crf", "16", "--preset", "fast"],
-        check=True,
-        cwd=PROJ,
-        env=env,
-    )
-    subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", str(raw_mp4), "-vframes", "1", str(raw_png)],
-        check=True,
-    )
-
-    base = Image.open(raw_png).convert("RGBA")
+    base, out_png = render_backdrop(__file__, "3b1b")
 
     # Subtle 3b1b radial blue/teal glow behind central helicoid
     glow = Image.new("RGBA", base.size, (0, 0, 0, 0))
@@ -108,18 +92,12 @@ def main() -> None:
     comp = Image.alpha_composite(base, glow)
     draw = ImageDraw.Draw(comp)
 
-    def _load_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-        for path in candidates:
-            if Path(path).exists():
-                return ImageFont.truetype(path, size)
-        return ImageFont.load_default()
-
-    f_title = _load_font([
+    f_title = load_font([
         "/System/Library/Fonts/Supplemental/Songti.ttc",
         "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc",
         "/System/Library/Fonts/PingFang.ttc",
     ], 86)
-    f_sub = _load_font([
+    f_sub = load_font([
         "/System/Library/Fonts/Supplemental/Songti.ttc",
         "/usr/share/fonts/opentype/noto/NotoSerifCJK-Regular.ttc",
         "/System/Library/Fonts/PingFang.ttc",

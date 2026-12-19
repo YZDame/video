@@ -12,7 +12,7 @@ from typing import Iterable, Sequence
 import manimgx as m
 import numpy as np
 
-_MANIM_SCENES = Path(__file__).resolve().parent.parent.parent / "manim_scenes"
+_MANIM_SCENES = next(p / "manim_scenes" for p in Path(__file__).resolve().parents if (p / "studio").is_file())
 if str(_MANIM_SCENES) not in sys.path:
     sys.path.insert(0, str(_MANIM_SCENES))
 

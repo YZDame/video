@@ -5,6 +5,6 @@
 __pycache__/
 remotion/node_modules/
 remotion/out/
-projects/*/build/
-projects/*/out/
+projects/**/build/
+projects/**/out/
 .DS_Store

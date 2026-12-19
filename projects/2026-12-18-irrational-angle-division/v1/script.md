@@ -1,5 +1,6 @@
 ---
 title: 如果把一个角除以无理数，会发生什么？
+composer: compose_final.py
 voice: minimax
 speed: 1.04
 theme: light

@@ -18,8 +18,8 @@ This workspace produces mathematical and technical explainer videos by combining
 
 ## 2. Project Names and Git
 
-- Name each video directory `YYYY-MM-DD-short-topic`, using the date work began in the local timezone and a short lowercase ASCII slug separated by hyphens. For example, `2026-11-18-missing-998`. Pass the full directory name to `./studio`.
-- Keep ordinary revisions in Git history. When multiple versions need to be independently renderable, keep the original date and slug, and append `-v2`, `-v3`, and so on. Keep `_template` as the fixed scaffold name.
+- Name each video directory `YYYY-MM-DD-short-topic`, using the date work began in the local timezone and a short lowercase ASCII slug separated by hyphens. For example, `2026-11-18-missing-998`. Pass the full project ID to `./studio`.
+- Keep ordinary revisions in Git history. For independent editions, use `projects/YYYY-MM-DD-short-topic/v1/`, `v2/`, etc. Each version owns its sources, build and out directories. Use `./studio new YYYY-MM-DD-short-topic/v2` to move a single edition into v1 and scaffold v2. Use `YYYY-MM-DD-short-topic/vN` as the project ID. A bare topic selects the first edition. Legacy `-vN` aliases and output filenames remain supported. Keep `_template` as the fixed scaffold name.
 - Commit the source needed to rebuild the project, including scripts, scene code, dependency lockfiles, and small reusable assets with permission to redistribute them. Keep generated narration, render caches, mixed audio, subtitles, and finished videos in the ignored `build/` and `out/` directories. Store large original footage or recordings separately and document how to obtain required inputs.
 - Keep credentials and local environment files out of Git. Use `.env.example` to document environment variables with empty values or safe placeholders. Before pushing, review the staged files for media, credentials, and private material.
 
@@ -30,6 +30,8 @@ This workspace produces mathematical and technical explainer videos by combining
 Run commands from the workspace root (`./studio` automatically uses `.venv/bin/python`):
 
 ```bash
+./studio list                       # List projects and artifacts on disk
+./studio cover <project>            # Run the project's render_cover.py
 ./studio new <project>              # 1. Scaffold projects/<project>/ from _template
 # 2. Edit projects/<project>/script.md
 ./studio voice <project>            # 3. Synthesize TTS + -16 LUFS normalize + build timeline.json & .srt
@@ -37,8 +39,8 @@ Run commands from the workspace root (`./studio` automatically uses `.venv/bin/p
 ./studio inspect <project>          # 5. Fast (~1s) ManimGX layout check & storyboard PNGs
 ./studio manim <project> --draft    # 6. Render 720p Manim clips (omit --draft for 1080p)
 ./studio mix <project>              # 7. Mix voice + ducked BGM + SFX (-15 LUFS -> build/mix.wav)
-./studio render <project> [--draft] # 8. Remotion composite -> out/<project>.mp4 + .srt
-./studio all <project>              # Run voice -> manim -> mix -> render (skips unchanged steps)
+./studio render <project> [--draft] # 8. Use configured composer or Remotion (always Remotion for drafts)
+./studio all <project>              # Run voice -> manim -> mix -> render -> optional cover (non-draft)
 ./studio preview <project>          # Open Remotion Studio in browser (requires mix)
 ./studio api <query_or_symbol>      # Query ManimGX / ManimCE / Matplotlib API catalog (--engine gx|ce|matplotlib)
 ./studio check                      # Verify ffmpeg, node, manimgx, remotion, manimce, MINIMAX_API_KEY
@@ -49,6 +51,7 @@ Run commands from the workspace root (`./studio` automatically uses `.venv/bin/p
 ## 4. Authoring Contract (`script.md` & `scenes.py`)
 
 ### `script.md` Syntax
+- Optional `composer: compose.py` or `composer: compose_final.py` selects the project script for full HD exports. It must accept `--force`. Set `composer_4k: true` only when it also accepts `--4k`. Reuse helpers in `scripts/video_studio/`.
 - Frontmatter keys: `title`, `voice` (`minimax` | `edge`), `speed` (`1.03`), `bgm` (`auto` | `none` | filename), `caption` (`karaoke` | `plain` | `none`), `gap`, `lufs`, `engine` (`gx` | `ce`).
 - Sections start with `## <id> <title>` (unique ASCII alphanumeric IDs like `card`, `s1`, `s2`).
 - Visual directive (at most one per section; defaults to bullet slide if omitted):

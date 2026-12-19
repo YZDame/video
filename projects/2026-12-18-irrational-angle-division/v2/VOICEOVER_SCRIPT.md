@@ -11,7 +11,7 @@
 1. **找个安静房间，用手机或 Mac 自带的“语音备忘录”录制即可**（手机离嘴 20–30 cm、稍微斜对嘴角防喷麦）。
 2. **对照下方的 6 章逐字稿，分 6 段录制**（每段大约 1 分钟多）：
    - 哪句念卡壳了不用整段重来，停顿 2 秒重念那一句就行。
-   - 录完放进目录：`projects/2026-12-18-irrational-angle-division-v2/recordings/`
+   - 录完放进目录：`projects/2026-12-18-irrational-angle-division/v2/recordings/`
    - 文件命名为：`ch1.m4a`、`ch2.m4a`、`ch3.m4a`、`ch4.m4a`、`ch5.m4a`、`ch6.m4a`（`.wav` / `.mp3` 都可以）。
 3. **告诉我“我录好了”**：
    - 我会帮你裁剪头尾静音与降噪、统一响度到 `-16 LUFS`；

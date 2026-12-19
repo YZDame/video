@@ -185,7 +185,7 @@ def _inspect_one(p: Project, tl: dict, clip: dict, scene_file: Path) -> tuple[di
 def inspect_clips(p: Project, only: str | None = None, jobs: int = 1) -> list[dict]:
     """用 manimgx inspect 对所有（或指定）@manim 场景做快速排版巡检与分镜图输出（不编码 MP4）。"""
     if not p.path("timeline.json").exists():
-        die(f"缺少 timeline.json，请先运行 ./studio voice {p.name}")
+        die(f"缺少 timeline.json，请先运行 ./studio voice {p.id}")
     tl = p.load("timeline.json")
     scene_file = p.dir / "scenes.py"
     if tl["clips"] and not scene_file.exists():

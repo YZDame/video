@@ -7,7 +7,7 @@ Produces BOTH deliverables in `out/`:
    + -15 LUFS `mix.wav` audio.
 
 Usage:
-  .venv/bin/python projects/2026-12-18-irrational-angle-division-v2/compose.py [--force] [--4k]
+  .venv/bin/python projects/2026-12-18-irrational-angle-division/v2/compose.py [--force] [--4k]
 """
 from __future__ import annotations
 
@@ -23,8 +23,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 PROJ = Path(__file__).resolve().parent
-ROOT = PROJ.parent.parent
-REMOTION = ROOT / "remotion"
+ROOT = next(p for p in PROJ.parents if (p / "studio").is_file())
+sys.path.insert(0, str(ROOT / "scripts"))
+from video_studio.composition import escape_ass_text, fmt_ass_time, partition_segments, render_remotion_card
+
 BUILD = PROJ / "build"
 OUT = PROJ / "out"
 
@@ -113,21 +115,6 @@ def build_captions_overlay_mov(tl: dict, out_mov: Path, force: bool = False, sca
         raise RuntimeError(f"ffmpeg captions overlay generation failed with exit code {rc}")
     print(f"  ✓ Done in {time.time() - t0:.1f}s ({len(cue_imgs)} cues)")
     return out_mov
-
-
-def fmt_ass_time(sec: float) -> str:
-    cs_tot = max(0, int(round(sec * 100.0)))
-    cs = cs_tot % 100
-    s_tot = cs_tot // 100
-    s = s_tot % 60
-    m_tot = s_tot // 60
-    m = m_tot % 60
-    h = m_tot // 60
-    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
-
-
-def escape_ass_text(text: str) -> str:
-    return text.replace("\\", "\u2216").replace("{", "\uff5b").replace("}", "\uff5d")
 
 
 def generate_plain_ass(tl: dict, out_path: Path) -> int:
@@ -282,53 +269,6 @@ def build_chapter_overlay_mov(tl: dict, out_mov: Path, force: bool = False, scal
     return True
 
 
-def partition_segments(tl: dict) -> list[dict]:
-    fps = int(tl["fps"])
-    total_frames = int(tl["total_frames"])
-    fr = lambda t: int(round(t * fps))
-    secs = {s["id"]: s for s in tl["sections"]}
-    open_sec = secs["open"]
-    close_sec = secs["close"]
-
-    segments: list[dict] = []
-    o_start, o_end = fr(open_sec["vstart"]), fr(open_sec["vend"])
-    segments.append({"kind": "card", "id": "open", "start_frame": o_start, "end_frame": o_end - 1, "n_frames": o_end - o_start})
-    cursor = o_end
-
-    for clip in tl["clips"]:
-        s_fr, e_fr = fr(clip["start"]), fr(clip["start"] + clip["dur"])
-        assert s_fr == cursor, f"Timeline discontinuity before {clip['scene']}: {s_fr} != {cursor}"
-        segments.append({"kind": "manim", "id": clip["scene"], "src": BUILD / clip["src"], "start_frame": s_fr, "end_frame": e_fr - 1, "n_frames": e_fr - s_fr})
-        cursor = e_fr
-
-    c_start, c_end = fr(close_sec["vstart"]), fr(close_sec["vend"])
-    assert c_start == cursor and c_end == total_frames
-    segments.append({"kind": "card", "id": "close", "start_frame": c_start, "end_frame": c_end - 1, "n_frames": c_end - c_start})
-    return segments
-
-
-def render_remotion_card(
-    props_path: Path, card_id: str, start_frame: int, end_frame: int, out_mp4: Path, force: bool = False, scale: int = 1
-) -> None:
-    if out_mp4.exists() and out_mp4.stat().st_size > 0 and not force:
-        print(f"• Reusing cached Remotion card: {out_mp4.name} (frames {start_frame}-{end_frame})")
-        return
-    out_mp4.parent.mkdir(parents=True, exist_ok=True)
-    npx = shutil.which("npx") or "npx"
-    cmd = [
-        npx, "remotion", "render", "src/index.ts", "Explainer", str(out_mp4),
-        f"--props={props_path}", f"--public-dir={BUILD}",
-        f"--frames={start_frame}-{end_frame}", "--muted", "--crf=16", "--log=error",
-    ]
-    if scale != 1:
-        cmd.append(f"--scale={scale}")
-    print(f"▶ Rendering Remotion <TitleCard> [{card_id}] (scale={scale}) frames {start_frame}-{end_frame}")
-    t0 = time.time()
-    if subprocess.run(cmd, cwd=REMOTION).returncode != 0:
-        subprocess.run(cmd, cwd=REMOTION, check=True)
-    print(f"  ✓ Done in {time.time() - t0:.1f}s")
-
-
 def main() -> None:
     ap = argparse.ArgumentParser(description="Compose 3b1b v2 clean + reference videos")
     ap.add_argument("--force", action="store_true", help="Re-render cached title cards and chapter bar")
@@ -341,7 +281,7 @@ def main() -> None:
     tl = json.loads(tl_path.read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
 
-    segments = partition_segments(tl)
+    segments = partition_segments(tl, BUILD)
     scale = 2 if args.uhd else 1
     out_w, out_h = 1920 * scale, 1080 * scale
     rem_cards = BUILD / ("rem_cards_4k" if args.uhd else "rem_cards")

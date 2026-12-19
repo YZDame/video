@@ -31,6 +31,15 @@ video/
 ├── assets/                背景音乐、音效（sfx/ 里的内置音效第一次使用时自动生成）
 └── projects/
     ├── _template/         新项目模板（script.md + scenes.py，里面有写法说明）
+    ├── 2026-11-18-missing-998/
+    │   ├── v1/            各版独立保存稿件、场景、build/ 和 out/
+    │   ├── v2/
+    │   ├── v3/
+    │   ├── v4/
+    │   └── v5/
+    ├── 2026-12-18-irrational-angle-division/
+    │   ├── v1/
+    │   └── v2/
     └── 2026-10-25-geometric-series-demo/  示例：1/4 + 1/16 + 1/64 + … = 1/3
         ├── script.md      稿子
         ├── scenes.py      Manim 场景
@@ -52,7 +61,7 @@ cp .env.example .env && open -e .env      # 把 MiniMax 的 API Key 粘贴到 MI
 
 ## 做一条新视频
 
-目录用 `YYYY-MM-DD-short-topic`，日期取开始制作的本地日期，主题用小写英文字母、数字和连字符。同一视频的独立重渲染版本沿用原日期和主题，再加 `-v2`、`-v3` 等后缀。
+目录用 `YYYY-MM-DD-short-topic`，日期取开始制作的本地日期，主题用小写英文字母、数字和连字符。单版项目直接在该目录下保存源文件。需要独立渲染的不同版本放在同一项目的 `v1/`、`v2/` 等子目录里。
 
 Git 同步脚本、动画代码和小型源素材。`build/` 和 `out/` 中的配音、缓存、字幕和成片留在本地。
 
@@ -114,7 +123,31 @@ class Example(TimedScene):
 ./studio render 2026-11-21-quadratic-vertex    # ⑥ 导出 out/2026-11-21-quadratic-vertex.mp4 和 .srt
 ```
 
-或者一条命令从头到尾：`./studio all 2026-11-21-quadratic-vertex`（没改动的步骤自动跳过）。
+或者一条命令从头到尾：`./studio all 2026-11-21-quadratic-vertex`（配音和动画可复用缓存）。
+
+## 同一项目的多个版本
+
+用 `项目名/vN` 选择版本。下面的命令分别检查第五版的排版、生成第二版封面。
+
+```bash
+./studio inspect 2026-11-18-missing-998/v5
+./studio cover 2026-12-18-irrational-angle-division/v2
+```
+
+- 第一次运行 `./studio new 项目名/v2` 时，已有的单版项目会整体移入 `v1/`，包括缓存和成片。新版本从 `_template` 创建。后续可用 `./studio new 项目名/v3` 继续增加版本。
+- 只传项目名时仍使用首版。旧命令的 `项目名-v2` 等写法继续有效。直接运行 Python 脚本时请使用新目录路径。
+- 成片和字幕的文件名保持不变。首版为 `v1/out/项目名.mp4`，第二版为 `v2/out/项目名-v2.mp4`。日常修改由 Git 记录。
+
+## 项目列表与成片导出
+
+更新已有环境时运行 `uv sync`。角度等分第一版使用 `imageio-ffmpeg` 提供的 FFmpeg 烧录 ASS 字幕，其他步骤仍使用系统 FFmpeg。
+
+`./studio list` 只读扫描有 `script.md` 的项目，列出磁盘上已有的产物。文件存在不代表内容已更新。
+
+- 默认使用 Remotion。需要专用合成时，在稿件头部填写 `composer: compose.py` 或 `composer: compose_final.py`。脚本放在项目根目录，需支持 `--force`。正式执行 `render` 和 `all` 时会刷新专用合成缓存，避免沿用旧片头、字幕和无字幕视频。
+- `--draft` 统一走 Remotion。支持 `--4k` 的专用脚本可声明 `composer_4k: true`，其余项目使用 Remotion 放大导出。角度等分第二版在 1080p 下同时输出有声版和无声无字幕版，4K 模式仅输出 `*_4k.mp4`。
+- 项目包含 `render_cover.py` 时，正式执行 `all` 会在合成成功后生成封面。单独运行 `./studio cover 项目名` 可只更新封面。
+- 共享的逐帧分段、字幕格式、卡片和封面工具位于 `scripts/video_studio/`。运行 `.venv/bin/python -m unittest discover -s tests` 检查公共逻辑。
 
 ## 常用小技巧
 

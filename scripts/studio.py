@@ -1,13 +1,15 @@
 """Jim 的讲解视频工作室命令行。一般不直接调用，用根目录的 ./studio：
 
+  ./studio list                列出项目和已有产物
+  ./studio cover 项目名        单独生成封面
   ./studio new 项目名          从 projects/_template 新建项目
   ./studio voice 项目名        配音（MiniMax 或 edge）+ 响度归一 + 排时间线 + 字幕
   ./studio inspect 项目名      用 manimgx inspect 快速检查排版并输出分镜图（不编视频）
   ./studio manim 项目名        渲染 Manim 片段（默认 GX；--ce 全部改用 ManimCE；--draft 720p 草稿；--4k 4K）
   ./studio mix 项目名          混音（人声 + 背景音乐 + 音效，-15 LUFS）
-  ./studio render 项目名       Remotion 合成导出 out/项目名.mp4（加 --4k 导出 3840x2160）
+  ./studio render 项目名       按项目配置合成导出 out/项目名.mp4（加 --4k 导出 3840x2160）
   ./studio preview 项目名      打开 Remotion Studio 边看边调
-  ./studio all 项目名          以上全部按顺序跑一遍（没改动的步骤会自动跳过）
+  ./studio all 项目名          配音、动画、混音、合成并生成项目封面
   ./studio api 查询/符号       查询 ManimGX / ManimCE / Matplotlib API 签名（支持 --engine gx|ce|matplotlib）
   ./studio check               检查环境
 """
@@ -20,18 +22,77 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
+from tempfile import mkdtemp
 
 sys.path.insert(0, os.path.dirname(__file__))
-from common import PROJECTS, ROOT, Project, die, ffprobe_dur, load_env, loudness  # noqa: E402
+from common import (  # noqa: E402
+    PROJECTS, ROOT, VERSION, Project, die, ffprobe_dur, load_env, loudness,
+    output_name, project_path,
+)
 
 REMOTION = ROOT / "remotion"
 
 
+def _artifacts(directory: Path) -> str:
+    name = output_name(directory)
+    files = {"时间线": "build/timeline.json", "混音": "build/mix.wav",
+             "草稿": f"out/{name}_draft.mp4", "成片": f"out/{name}.mp4",
+             "无字幕": f"out/{name}_clean.mp4", "4K": f"out/{name}_4k.mp4",
+             "封面": "out/cover.png"}
+    return " · ".join(label for label, path in files.items() if (directory / path).is_file()) or "暂无产物"
+
+
+def cmd_list() -> None:
+    for topic in sorted(PROJECTS.iterdir()):
+        if not topic.is_dir() or topic.name.startswith(".") or topic.name == "_template":
+            continue
+        if (topic / "script.md").is_file():
+            print(topic.name, _artifacts(topic), sep="  ")
+            continue
+        versions = [d for d in topic.iterdir() if VERSION.fullmatch(d.name) and (d / "script.md").is_file()]
+        if versions:
+            print(topic.name)
+            for d in sorted(versions, key=lambda path: int(path.name[1:])):
+                print(f"  {d.name}  {_artifacts(d)}")
+
+
+def cmd_cover(p: Project) -> None:
+    cover = p.dir / "render_cover.py"
+    if not cover.is_file():
+        die(f"{p.id} 没有 render_cover.py")
+    subprocess.run([sys.executable, str(cover)], cwd=p.dir, check=True)
+
+
 def cmd_new(name: str) -> None:
-    dst = PROJECTS / name
+    dst = project_path(name)
+    if dst.relative_to(PROJECTS).parts[0] == "_template":
+        die("_template 仅用作模板")
     if dst.exists():
         die(f"{dst} 已经存在")
-    shutil.copytree(PROJECTS / "_template", dst, ignore=shutil.ignore_patterns("build", "out"))
+    template = PROJECTS / "_template"
+    ignore = shutil.ignore_patterns("build", "out", "__pycache__", ".DS_Store")
+    topic = dst.parent
+    if topic != PROJECTS and (topic / "script.md").is_file():
+        if dst.name == "v1":
+            die(f"{topic} 已有首版，请使用 {topic.name}/v2")
+        # No automatic cleanup: an interrupted rename must never delete the original.
+        staging = Path(mkdtemp(prefix=f".{topic.name}-", dir=PROJECTS))
+        shutil.copytree(template, staging / dst.name, ignore=ignore)
+        staging.chmod(topic.stat().st_mode & 0o777)
+        topic.rename(staging / "v1")
+        try:
+            staging.rename(topic)
+        except OSError:
+            if not topic.exists():
+                (staging / "v1").rename(topic)
+            else:
+                print(f"原项目保留在 {staging / 'v1'}", file=sys.stderr)
+            raise
+        print(f"首版已移至 {topic / 'v1'}")
+    else:
+        shutil.copytree(template, dst, ignore=ignore)
+    name = dst.relative_to(PROJECTS).as_posix()
     print(f"✓ 新项目：{dst}\n  1) 编辑 script.md（稿子）  2) 编辑 scenes.py（Manim 动画）  3) ./studio all {name}")
 
 
@@ -80,14 +141,24 @@ def _props(p: Project) -> str:
     tl = p.load("timeline.json")
     for c in tl["clips"]:
         if not p.path(c["src"]).exists():
-            die(f"缺少 Manim 片段 {c['src']}，先运行 ./studio manim {p.name}")
+            die(f"缺少 Manim 片段 {c['src']}，先运行 ./studio manim {p.id}")
     if not p.path("mix.wav").exists():
-        die(f"缺少 mix.wav，先运行 ./studio mix {p.name}")
+        die(f"缺少 mix.wav，先运行 ./studio mix {p.id}")
     return str(p.path("timeline.json"))
 
 
 def cmd_render(p: Project, draft: bool, uhd: bool = False) -> None:
     props = _props(p)
+    composer = p.script.meta.get("composer")
+    if composer and not draft and (not uhd or p.script.meta.get("composer_4k") == "true"):
+        if composer not in ("compose.py", "compose_final.py") or not (p.dir / composer).is_file():
+            die(f"无效的项目合成脚本 {composer}")
+        # Project caches only check file existence, so rebuild overlays and clean video.
+        cmd = [sys.executable, str(p.dir / composer), "--force"]
+        if uhd:
+            cmd.append("--4k")
+        subprocess.run(cmd, cwd=p.dir, check=True)
+        return
     out = p.out / (f"{p.name}_draft.mp4" if draft else f"{p.name}.mp4")
     print(f"▶ Remotion 合成 → {out}")
     cmd = [_npx(), "remotion", "render", "src/index.ts", "Explainer", str(out), f"--props={props}",
@@ -129,7 +200,7 @@ def main() -> None:
     if sys.argv[1:2] == ["api"]:
         return cmd_api(sys.argv[2:])
     ap = argparse.ArgumentParser(prog="studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["new", "voice", "inspect", "manim", "mix", "render", "preview", "all", "api", "check"])
+    ap.add_argument("cmd", choices=["list", "cover", "new", "voice", "inspect", "manim", "mix", "render", "preview", "all", "api", "check"])
     ap.add_argument("project", nargs="?")
     ap.add_argument("--force", action="store_true", help="不管有没有改动都重新生成")
     ap.add_argument("--edge", action="store_true", help="这次用 edge-tts 免费配音")
@@ -139,6 +210,8 @@ def main() -> None:
     ap.add_argument("--4k", dest="uhd", action="store_true", help="4K 超清：Manim 与成片均按 3840x2160 渲染")
     ap.add_argument("-j", "--jobs", type=int, default=1, help="并发渲染 Manim 片段数量")
     a = ap.parse_args()
+    if a.cmd == "list":
+        return cmd_list()
     if a.cmd == "check":
         return cmd_check()
     if not a.project:
@@ -158,6 +231,8 @@ def main() -> None:
         cmd_mix(p)
     if a.cmd in ("render", "all"):
         cmd_render(p, a.draft, a.uhd)
+    if a.cmd == "cover" or (a.cmd == "all" and not a.draft and (p.dir / "render_cover.py").is_file()):
+        cmd_cover(p)
     if a.cmd == "preview":
         cmd_preview(p)
 

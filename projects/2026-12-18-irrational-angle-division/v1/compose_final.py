@@ -6,8 +6,8 @@ normalizes every Manim VFR clip to strict 30fps CFR before frame-accurate trimmi
 8-frame #100F0F transitions, burns the karaoke captions, and muxes the -15 LUFS mix.wav.
 
 Usage:
-  .venv/bin/python projects/2026-12-18-irrational-angle-division/compose_final.py --test-ass
-  .venv/bin/python projects/2026-12-18-irrational-angle-division/compose_final.py [--force]
+  .venv/bin/python projects/2026-12-18-irrational-angle-division/v1/compose_final.py --test-ass
+  .venv/bin/python projects/2026-12-18-irrational-angle-division/v1/compose_final.py [--force]
 """
 from __future__ import annotations
 
@@ -19,33 +19,15 @@ import subprocess
 import sys
 import time
 
+from imageio_ffmpeg import get_ffmpeg_exe
+
 PROJ = Path(__file__).resolve().parent
-ROOT = PROJ.parent.parent
-REMOTION = ROOT / "remotion"
+ROOT = next(p for p in PROJ.parents if (p / "studio").is_file())
+sys.path.insert(0, str(ROOT / "scripts"))
+from video_studio.composition import escape_ass_text, fmt_ass_time, partition_segments, render_remotion_card
+
 BUILD = PROJ / "build"
 OUT = PROJ / "out"
-
-
-def fmt_ass_time(sec: float) -> str:
-    cs_tot = max(0, int(round(sec * 100.0)))
-    cs = cs_tot % 100
-    s_tot = cs_tot // 100
-    s = s_tot % 60
-    m_tot = s_tot // 60
-    m = m_tot % 60
-    h = m_tot // 60
-    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
-
-
-def escape_ass_text(text: str) -> str:
-    # Map backslash and braces in a single pass using uniform-metric glyphs
-    # so Layer 0 background pill has zero seams and libass never parses {0} as a tag.
-    table = {
-        "\\": "\u2216",
-        "{": "\uff5b",
-        "}": "\uff5d",
-    }
-    return "".join(table.get(ch, ch) for ch in text)
 
 
 def ass_header(res_x: int = 1920, res_y: int = 1080, theme: str = "light") -> str:
@@ -154,7 +136,7 @@ def run_test_ass(tl: dict) -> None:
     theme = tl.get("theme") or "light"
     bg_hex = "#100F0F" if theme == "dark" else "#F5F0E8"
     cmd = [
-        "ffmpeg", "-y", "-v", "error",
+        get_ffmpeg_exe(), "-y", "-v", "error",
         "-f", "lavfi", "-i", f"color=c={bg_hex}:s=1920x1080:r=30:d=4",
         "-vf", f"ass=filename='{ass_escaped}'",
         "-ss", "2.0", "-vframes", "1",
@@ -166,83 +148,6 @@ def run_test_ass(tl: dict) -> None:
     n_cues = generate_ass(tl, real_ass)
     print(f"✓ Generated {n_cues} ASS karaoke cues -> {real_ass}")
     print(f"✓ Rendered glyph & pill test PNG -> {test_png}")
-
-
-def partition_segments(tl: dict) -> list[dict]:
-    fps = int(tl["fps"])
-    total_frames = int(tl["total_frames"])
-    fr = lambda t: int(round(t * fps))
-
-    secs = {s["id"]: s for s in tl["sections"]}
-    open_sec = secs["open"]
-    close_sec = secs["close"]
-
-    segments: list[dict] = []
-    o_start = fr(open_sec["vstart"])
-    o_end = fr(open_sec["vend"])
-    assert o_start == 0, f"Expected open start 0, got {o_start}"
-    segments.append({
-        "kind": "card",
-        "id": "open",
-        "start_frame": o_start,
-        "end_frame": o_end - 1,
-        "n_frames": o_end - o_start,
-    })
-    cursor = o_end
-
-    for clip in tl["clips"]:
-        s_fr = fr(clip["start"])
-        e_fr = fr(clip["start"] + clip["dur"])
-        assert s_fr == cursor, f"Timeline discontinuity before {clip['scene']}: {s_fr} != {cursor}"
-        segments.append({
-            "kind": "manim",
-            "id": clip["scene"],
-            "src": BUILD / clip["src"],
-            "start_frame": s_fr,
-            "end_frame": e_fr - 1,
-            "n_frames": e_fr - s_fr,
-        })
-        cursor = e_fr
-
-    c_start = fr(close_sec["vstart"])
-    c_end = fr(close_sec["vend"])
-    assert c_start == cursor, f"Timeline discontinuity before close: {c_start} != {cursor}"
-    assert c_end == total_frames, f"Close end {c_end} != total_frames {total_frames}"
-    segments.append({
-        "kind": "card",
-        "id": "close",
-        "start_frame": c_start,
-        "end_frame": c_end - 1,
-        "n_frames": c_end - c_start,
-    })
-    assert sum(seg["n_frames"] for seg in segments) == total_frames
-    return segments
-
-
-def render_remotion_card(
-    props_path: Path,
-    card_id: str,
-    start_frame: int,
-    end_frame: int,
-    out_mp4: Path,
-    force: bool = False,
-) -> None:
-    if out_mp4.exists() and out_mp4.stat().st_size > 0 and not force:
-        print(f"• Reusing cached Remotion card: {out_mp4.name} (frames {start_frame}-{end_frame})")
-        return
-    out_mp4.parent.mkdir(parents=True, exist_ok=True)
-    npx = shutil.which("npx") or "npx"
-    cmd = [
-        npx, "remotion", "render", "src/index.ts", "Explainer", str(out_mp4),
-        f"--props={props_path}",
-        f"--public-dir={BUILD}",
-        f"--frames={start_frame}-{end_frame}",
-        "--muted", "--crf=16", "--log=error",
-    ]
-    print(f"▶ Rendering Remotion <TitleCard> [{card_id}] frames {start_frame}-{end_frame} -> {out_mp4.name}")
-    t0 = time.time()
-    subprocess.run(cmd, cwd=REMOTION, check=True)
-    print(f"  ✓ Done in {time.time() - t0:.1f}s")
 
 
 def main() -> None:
@@ -261,7 +166,7 @@ def main() -> None:
         return
 
     OUT.mkdir(parents=True, exist_ok=True)
-    segments = partition_segments(tl)
+    segments = partition_segments(tl, BUILD)
     print(f"✓ Partitioned {tl['total_frames']} frames across {len(segments)} segments ({tl['total']:.2f}s @ {tl['fps']} fps)")
 
     rem_cards = BUILD / "rem_cards"
@@ -317,7 +222,7 @@ def main() -> None:
     out_srt = OUT / f"{tl['name']}.srt"
     audio_idx = len(inputs)
 
-    cmd = ["ffmpeg", "-y", "-v", "error", "-stats"]
+    cmd = [get_ffmpeg_exe(), "-y", "-v", "error", "-stats"]
     for inp in inputs:
         cmd += ["-i", str(inp)]
     cmd += ["-i", str(mix_wav)]

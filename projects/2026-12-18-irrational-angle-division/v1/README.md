@@ -59,7 +59,7 @@
 ## 四、目录结构与核心组件
 
 ```text
-projects/2026-12-18-irrational-angle-division/
+projects/2026-12-18-irrational-angle-division/v1/
 ├── script.md               # 25 段分镜脚本、读法||字幕切分、配音与时长配置
 ├── math_models.py          # 共享数学引擎 (AngleCovering) 与 10+ 复用几何/曲面组件
 ├── test_math_models.py     # 8 项核心数学不变量与几何同伦单元测试
@@ -91,23 +91,21 @@ projects/2026-12-18-irrational-angle-division/
 ./studio check
 
 # 2. 运行数学模型与几何同伦单元测试（应全部通过 8/8）
-.venv/bin/python projects/2026-12-18-irrational-angle-division/test_math_models.py
+.venv/bin/python projects/2026-12-18-irrational-angle-division/v1/test_math_models.py
 
 # 3. 合成旁白、时间轴 (build/timeline.json) 与混音 (-15 LUFS build/mix.wav)
-./studio voice 2026-12-18-irrational-angle-division
-./studio mix 2026-12-18-irrational-angle-division
+./studio voice 2026-12-18-irrational-angle-division/v1
+./studio mix 2026-12-18-irrational-angle-division/v1
 
 # 4. 巡检全部 9 个 ManimGX 场景排版与安全线
-./studio inspect 2026-12-18-irrational-angle-division -j 4
+./studio inspect 2026-12-18-irrational-angle-division/v1 -j 4
 
 # 5. 渲染全部 9 个 1080p@30fps Manim 片段（4 核 CPU 建议 2 路并发）
-./studio manim 2026-12-18-irrational-angle-division --force -j 2
+./studio manim 2026-12-18-irrational-angle-division/v1 --force -j 2
 
 # 6. 合成最终 1080p CFR MP4（含 Remotion 片头片尾、8 帧淡入淡出及卡拉 OK 字幕）
-#    注：本机无头 Chrome 解码 <Video> 实测约 7.55 fps，故采用混合合成脚本 (~4.5 分钟)；
-#    在配备硬件加速的桌面端也可直接运行 ./studio render 2026-12-18-irrational-angle-division
-.venv/bin/python projects/2026-12-18-irrational-angle-division/compose_final.py
+./studio render 2026-12-18-irrational-angle-division/v1
 
 # 7. 生成 1920x1080 封面图
-.venv/bin/python projects/2026-12-18-irrational-angle-division/render_cover.py
+./studio cover 2026-12-18-irrational-angle-division/v1
 ```
