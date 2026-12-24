@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import math
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -101,7 +102,8 @@ class Section:
     hold: float | None = None         # @hold 秒（无配音段落的时长，或最短时长）
     pause: float | None = None        # @pause 秒（本段之后的停顿）
     chapter: str | None = None        # @chapter 章节进度条标题
-    sfx: list[tuple[str, float]] = field(default_factory=list)   # @sfx 名称 偏移秒
+    marks: dict[str, int] = field(default_factory=dict)
+    sfx: list[tuple[str, float, str | None]] = field(default_factory=list)
 
     @property
     def spoken(self) -> str:
@@ -134,6 +136,7 @@ def parse_script(path: Path) -> Script:
                 k, v = ln.split(":", 1)
                 meta[k.strip()] = v.strip()
     secs: list[Section] = []
+    marks = set()
     for raw in body.splitlines():
         ln = raw.strip()
         if not ln or ln.startswith(">") or (ln.startswith("#") and not ln.startswith("## ")):
@@ -163,11 +166,27 @@ def parse_script(path: Path) -> Script:
                 s.pause = float(arg)
             elif cmd == "chapter":
                 s.chapter = arg
+            elif cmd == "mark":
+                if not re.fullmatch(r"[\w-]+", arg) or arg in marks:
+                    die(f"{s.id}: 标记名无效或重复 {arg!r}")
+                marks.add(arg)
+                s.marks[arg] = len(s.lines)
             elif cmd == "sfx":
-                p = arg.split()
-                s.sfx.append((p[0], float(p[1]) if len(p) > 1 else 0.0))
+                parts = arg.split()
+                anchor = None
+                if parts and parts[-1].startswith("at="):
+                    anchor = parts.pop()[3:]
+                if len(parts) not in (1, 2) or anchor == "":
+                    die(f"{s.id}: 用法 @sfx 名称 [秒] [at=标记]")
+                try:
+                    offset = float(parts[1]) if len(parts) == 2 else 0.0
+                except ValueError:
+                    die(f"{s.id}: 音效偏移无效 {arg}")
+                if not math.isfinite(offset):
+                    die(f"{s.id}: 音效偏移必须为有限数")
+                s.sfx.append((parts[0], offset, anchor))
             else:
-                die(f"不认识的指令 @{cmd}（可用：@manim @remotion @card @hold @pause @chapter @sfx）")
+                die(f"不认识的指令 @{cmd}（可用：@manim @remotion @card @hold @pause @chapter @mark @sfx）")
             continue
         if " || " in ln:
             sp, dp = ln.split(" || ", 1)
@@ -177,6 +196,13 @@ def parse_script(path: Path) -> Script:
     ids = [s.id for s in secs]
     if len(ids) != len(set(ids)):
         die("段落 id 有重复：" + ", ".join(ids))
+    for s in secs:
+        for key, i in s.marks.items():
+            if i >= len(s.lines):
+                die(f"{s.id}: 标记 {key} 后缺少口播")
+        for _, _, anchor in s.sfx:
+            if anchor is not None and anchor not in s.marks:
+                die(f"{s.id}: 本段没有标记 {anchor}")
     return Script(meta, secs)
 
 

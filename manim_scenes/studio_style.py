@@ -166,6 +166,15 @@ class _TimedMixin:
                 return SimpleNamespace(**s)
         raise KeyError(f"片段里没有段落 {sid}")
 
+    def mark(self, name: str) -> float:
+        marks = self._timing().get("marks", {})
+        if name not in marks:
+            raise KeyError(f"片段里没有标记 {name}，请检查 @mark 并重新运行 studio voice")
+        return marks[name]
+
+    def wait_until_mark(self, name: str) -> None:
+        self.wait_until(self.mark(name))
+
     def now(self) -> float:
         if ENGINE == "ce":
             return float(self.renderer.time)
