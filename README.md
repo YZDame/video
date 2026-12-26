@@ -182,3 +182,28 @@ GX 和 CE 的差别详见官方文档 <https://manimgx.academa.ai/user-guide/com
 
 ## 浏览器说明
 Remotion 渲染直接用本机的 Google Chrome（见 `remotion/remotion.config.ts` 里的 `setBrowserExecutable`），不再额外下载 Chrome Headless Shell。如果以后卸载或挪动了 Chrome，把那一行删掉，Remotion 会自动下载自带浏览器（约 580 MB）。
+
+## 用同一个口播标记安排动画与音效
+
+在需要对齐的口播行之前添加全片唯一的标记。下面的标记取“探针”这行第一个有时间戳的非标点语音片段的起点。
+
+```markdown
+## scan 动态标尺
+@manim Scan
+先观察标尺。
+@mark probe
+@sfx pop at=probe
+探针回到旧位置。
+```
+
+同一场景中用 `self.wait_until_mark("probe")` 等待，或用 `self.mark("probe")` 取得片段内秒数。独立预览时在 PREVIEW 中提供 `"marks": {"probe": 2.0}`。若动画已越过标记，等待不会倒退。
+
+- `@sfx click 0.15 at=probe` 在标记之后 0.15 秒播放。允许负数，但起点需在本段内。标记和音效必须同段。
+- `@sfx click 0.15` 始终从段首计时，指令写在讲稿中间也一样。旧项目不会自动迁移。
+- 改稿后运行 `./studio voice <项目名>` 更新标记，再按需要重新生成动画与混音。
+
+### 检查已有时间线
+
+`./studio verify <项目名>` 读取 script.md 和 build/timeline.json，不调用配音、不渲染。JSON 报告列出时长、字幕、音效和标记统计。段落、显示文本、标记或音效不一致，字幕重叠、越界或残留双竖线，均返回非零退出码。缺文件或讲稿语法错误会在标准错误流说明原因。
+
+同段前 650 毫秒出现多个未绑定音效仅提示复核。这个经验阈值来自历史项目，不代表听觉标准。检查器无法判断画面实际动作、音效尾音或只改读音未改显示文本的情况。完整验收见 `.agents/skills/video-verify/SKILL.md`。

@@ -9,7 +9,7 @@ from __future__ import annotations
 import difflib
 import json
 
-from common import FPS, HEIGHT, PUNCT, WIDTH, Project, ffprobe_dur, loudness, run
+from common import FPS, HEIGHT, PUNCT, WIDTH, Project, die, ffprobe_dur, loudness, run
 
 MAX_CUE = 22   # 一条字幕最多多少字（超过就在标点处拆开）
 
@@ -120,6 +120,20 @@ def _align_karaoke_times(
     return ktimes if len(ktimes) == len(disp_s) else None
 
 
+def sound_events(section, start, duration, marks):
+    events = []
+    for name, offset, anchor in section.sfx:
+        base = start if anchor is None else marks[anchor]
+        at = round(base + offset, 3)
+        event = {"name": name, "at": at}
+        if anchor is not None:
+            if not round(start, 3) <= at < round(start + duration, 3):
+                die(f"{section.id}: {name} 超出标记 {anchor} 所在段落")
+            event["mark"] = anchor
+        events.append(event)
+    return events
+
+
 def build_timeline(p: Project) -> dict:
     sc = p.script
     gap, lead, tail = sc.f("gap"), sc.f("lead"), sc.f("tail")
@@ -139,7 +153,10 @@ def build_timeline(p: Project) -> dict:
         for ln in s.lines:
             a, b = off, off + len(ln.spoken)
             off = b
-            sp = _span(chars, a, b, text) or (start - start, dur)
+            sp = _span(chars, a, b, text)
+            if sp is None and len(lines) in s.marks.values():
+                die(f"{s.id}: 第 {len(lines)+1} 行缺少标记所需的语音时间戳")
+            sp = sp or (0, dur)
             lines.append({"text": ln.display, "start": round(start + sp[0], 3), "end": round(start + sp[1], 3)})
             # 字幕：长句在标点处拆开；读法和显示一致时还能逐字点亮
             for (ca, cb), (da, db) in _cue_pieces(ln.spoken, ln.display):
@@ -159,12 +176,14 @@ def build_timeline(p: Project) -> dict:
                 )
                 cues.append({"text": disp_s, "start": round(start + span[0], 3), "end": round(start + span[1], 3),
                              "chars": ktimes, "sec": s.id})
+        marks = {key: lines[i]["start"] for key, i in s.marks.items()}
         secs.append({"id": s.id, "title": s.title, "start": round(start, 3), "dur": round(dur, 3),
                      "kind": "manim" if s.manim else "card" if s.card else "remotion" if s.remotion else "bullets",
                      "manim": s.manim, "engine": s.manim_engine, "remotion": s.remotion,
                      "chapter": s.chapter,
                      "card": {"main": s.card[0], "sub": s.card[1]} if s.card else None,
-                     "lines": lines, "sfx": [{"name": n, "at": round(start + o, 3)} for n, o in s.sfx],
+                     "lines": lines, "sfx": sound_events(s, start, dur, marks),
+                     **({"marks": marks} if marks else {}),
                      "audio": f"audio/{s.id}.wav" if s.lines else None})
         t = start + dur + (s.pause if s.pause is not None else gap)
     total = _fr(secs[-1]["start"] + secs[-1]["dur"] + tail)

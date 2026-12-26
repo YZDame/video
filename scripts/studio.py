@@ -1,5 +1,6 @@
 """Jim 的讲解视频工作室命令行。一般不直接调用，用根目录的 ./studio：
 
+  ./studio verify 项目名       检查时间线、字幕及音效，输出 JSON
   ./studio list                列出项目和已有产物
   ./studio cover 项目名        单独生成封面
   ./studio new 项目名          从 projects/_template 新建项目
@@ -200,7 +201,7 @@ def main() -> None:
     if sys.argv[1:2] == ["api"]:
         return cmd_api(sys.argv[2:])
     ap = argparse.ArgumentParser(prog="studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["list", "cover", "new", "voice", "inspect", "manim", "mix", "render", "preview", "all", "api", "check"])
+    ap.add_argument("cmd", choices=["verify", "list", "cover", "new", "voice", "inspect", "manim", "mix", "render", "preview", "all", "api", "check"])
     ap.add_argument("project", nargs="?")
     ap.add_argument("--force", action="store_true", help="不管有没有改动都重新生成")
     ap.add_argument("--edge", action="store_true", help="这次用 edge-tts 免费配音")
@@ -218,6 +219,9 @@ def main() -> None:
         die("请给出项目名，例如 ./studio all 2026-10-25-geometric-series-demo")
     if a.cmd == "new":
         return cmd_new(a.project)
+    if a.cmd == "verify":
+        from verify_timeline import verify
+        return verify(project_path(a.project))
     p = Project(a.project)
     voice = "edge" if a.edge else None
     engine = "ce" if a.ce else None

@@ -46,6 +46,7 @@ def timing_for(tl: dict, clip: dict) -> dict:
     c0 = clip["start"]
     secs = [s for s in tl["sections"] if s["id"] in clip["sections"]]
     return {
+        "marks": {k: round(t - c0, 3) for s in secs for k, t in s.get("marks", {}).items()},
         "scene": clip["scene"], "duration": clip["dur"], "fps": tl["fps"],
         "sections": [{"id": s["id"], "title": s["title"], "start": round(s["start"] - c0, 3),
                       "end": round(s["start"] + s["dur"] - c0, 3)} for s in secs],
