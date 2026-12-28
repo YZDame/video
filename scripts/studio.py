@@ -28,7 +28,7 @@ from tempfile import mkdtemp
 
 sys.path.insert(0, os.path.dirname(__file__))
 from common import (  # noqa: E402
-    PROJECTS, ROOT, VERSION, Project, die, ffprobe_dur, load_env, loudness,
+    PROJECTS, ROOT, VERSION, Project, die, ffprobe_dur, loudness,
     output_name, project_path,
 )
 
@@ -185,7 +185,6 @@ def cmd_preview(p: Project) -> None:
 
 
 def cmd_check() -> None:
-    load_env()
     ok = lambda b: "✓" if b else "✗"
     gx = ROOT / ".venv" / "bin" / "manimgx"
     print(f"{ok(shutil.which('ffmpeg'))} ffmpeg")
@@ -194,7 +193,7 @@ def cmd_check() -> None:
     print(f"{ok((REMOTION / 'node_modules').exists())} Remotion 依赖（remotion/node_modules）")
     ce = os.environ.get("MANIM_CE", "/opt/anaconda3/bin/manim")
     print(f"{ok(os.path.exists(ce))} ManimCE 兜底（{ce}）")
-    print(f"{ok(os.environ.get('MINIMAX_API_KEY'))} MINIMAX_API_KEY（{'已读取：环境变量或 .env' if os.environ.get('MINIMAX_API_KEY') else '未设置：export 或写进 .env；没有也能用 voice: edge'}）")
+    print(f"{ok(os.environ.get('MINIMAX_API_KEY'))} MINIMAX_API_KEY（{'已读取：环境变量' if os.environ.get('MINIMAX_API_KEY') else '未设置：请配置环境变量；没有也能用 voice: edge'}）")
 
 
 def main() -> None:

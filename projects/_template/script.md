@@ -1,6 +1,6 @@
 ---
 title: 视频标题（会显示在 Remotion Studio 里）
-voice: minimax        # minimax = MiniMax 温润男声（需要 .env 里的 key）；edge = 免费的 edge-tts 晓晓
+voice: minimax        # minimax = MiniMax 温润男声（需要环境变量 MINIMAX_API_KEY）；edge = 免费的 edge-tts 晓晓
 speed: 1.03           # 语速
 bgm: auto             # auto = 自动合成柔和背景音乐；none = 不要；或写 assets/ 里的文件名，如 bgm: mybgm.mp3
 caption: karaoke      # karaoke = 逐字点亮；plain = 整句；none = 不要字幕

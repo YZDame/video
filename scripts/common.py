@@ -1,4 +1,4 @@
-"""公共工具：路径、.env 读取、script.md 解析、ffmpeg 小工具。"""
+"""公共工具：路径、script.md 解析、ffmpeg 小工具。"""
 from __future__ import annotations
 
 import hashlib
@@ -36,20 +36,6 @@ DEFAULTS = {
     "chapter_bar": "auto", # auto=3b1b且含@chapter时开启 / true / false
 }
 
-
-def load_env() -> None:
-    """读取 ~/Documents/video/.env（KEY=VALUE），不覆盖已有环境变量。"""
-    p = ROOT / ".env"
-    if not p.exists():
-        return
-    for line in p.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        k, v = line.split("=", 1)
-        v = v.strip().strip('"').strip("'")
-        if v:
-            os.environ.setdefault(k.strip(), v)
 
 
 def die(msg: str) -> None:

@@ -1,7 +1,7 @@
 # 本地讲解视频工作室（ManimGX × Remotion × MiniMax）
 
-一个文件夹搞定数学 / 讲解视频：**写稿 → 配音 → Manim 动画 → Remotion 合成 → 导出 MP4 + SRT 字幕**。
-流程和之前那条《大模型后训练》视频一样，只是搬到了你的 Mac 上，并加入了 ManimGX 画数学。
+一个文件夹搞定数学 / 讲解视频：**写稿 → 配音 → Manim 动画 → 合成 → 导出 MP4 + SRT 字幕**。
+面向数学与技术讲解的视频制作工具：ManimGX 负责数学动画，项目可使用 Python/FFmpeg 自定义合成，Remotion 用于预览、草稿和旧版项目的合成。
 
 | 部分 | 负责什么 | 位置 |
 |---|---|---|
@@ -21,7 +21,6 @@
 video/
 ├── studio                 ← 唯一要记的命令：./studio …
 ├── README.md
-├── .env.example           ← 复制成 .env 填 MiniMax key
 ├── pyproject.toml / uv.lock / .venv/   Python 环境（ManimGX、edge-tts）
 ├── scripts/               配音、时间线、Manim 渲染、混音的脚本
 ├── manim_scenes/
@@ -47,17 +46,17 @@ video/
         └── out/           成片 <项目名>.mp4 + <项目名>.srt
 ```
 
-## 一次性设置（已经帮你装好，换电脑时才需要）
+## 一次性设置
 
 ```bash
-cd ~/Documents/video
+git clone https://github.com/YZDame/video.git
+cd video
 uv sync                                   # Python 环境（ManimGX 0.1.1 + edge-tts）
-(cd remotion && npm install)              # Remotion 依赖
-cp .env.example .env && open -e .env      # 把 MiniMax 的 API Key 粘贴到 MINIMAX_API_KEY= 后面
+(cd remotion && npm install)              # 预览、草稿、旧项目需要 Remotion
 ./studio check                            # 检查环境，全部 ✓ 就可以开工
 ```
 
-> `.env` 只在你电脑上，不会被提交，也不要发给别人。没有 key 也能用：稿子头部写 `voice: edge`，或命令后面加 `--edge`。
+> 在运行环境中设置 `MINIMAX_API_KEY`（MiniMax 国内站），例如由终端配置或密钥管理器注入；无需创建项目 `.env`。没有 API Key 也能使用 `voice: edge` 或 `--edge`。可选环境变量：`MANIM_CE`（ManimCE 可执行文件路径）。不要将真实密钥写入仓库。
 
 ## 做一条新视频
 
@@ -207,3 +206,7 @@ Remotion 渲染直接用本机的 Google Chrome（见 `remotion/remotion.config.
 `./studio verify <项目名>` 读取 script.md 和 build/timeline.json，不调用配音、不渲染。JSON 报告列出时长、字幕、音效和标记统计。段落、显示文本、标记或音效不一致，字幕重叠、越界或残留双竖线，均返回非零退出码。缺文件或讲稿语法错误会在标准错误流说明原因。
 
 同段前 650 毫秒出现多个未绑定音效仅提示复核。这个经验阈值来自历史项目，不代表听觉标准。检查器无法判断画面实际动作、音效尾音或只改读音未改显示文本的情况。完整验收见 `.agents/skills/video-verify/SKILL.md`。
+
+## License
+
+原创程序代码以 [MIT](LICENSE) 发布。视频脚本、数学题目、品牌或第三方素材的权利各自保留；不因代码许可而自动获得第三方素材授权。ManimGX、ManimCE、FFmpeg 等依赖遵守各自的许可证。Remotion 是独立依赖，本仓库未重新许可 Remotion；使用时请遵守 [Remotion 4.0.538 License](https://github.com/remotion-dev/remotion/blob/v4.0.538/LICENSE.md)。

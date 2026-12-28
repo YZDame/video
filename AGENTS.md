@@ -21,7 +21,7 @@ This workspace produces mathematical and technical explainer videos by combining
 - Name each video directory `YYYY-MM-DD-short-topic`, using the date work began in the local timezone and a short lowercase ASCII slug separated by hyphens. For example, `2026-11-18-missing-998`. Pass the full project ID to `./studio`.
 - Keep ordinary revisions in Git history. For independent editions, use `projects/YYYY-MM-DD-short-topic/v1/`, `v2/`, etc. Each version owns its sources, build and out directories. Use `./studio new YYYY-MM-DD-short-topic/v2` to move a single edition into v1 and scaffold v2. Use `YYYY-MM-DD-short-topic/vN` as the project ID. A bare topic selects the first edition. Legacy `-vN` aliases and output filenames remain supported. Keep `_template` as the fixed scaffold name.
 - Commit the source needed to rebuild the project, including scripts, scene code, dependency lockfiles, and small reusable assets with permission to redistribute them. Keep generated narration, render caches, mixed audio, subtitles, and finished videos in the ignored `build/` and `out/` directories. Store large original footage or recordings separately and document how to obtain required inputs.
-- Keep credentials and local environment files out of Git. Use `.env.example` to document environment variables with empty values or safe placeholders. Before pushing, review the staged files for media, credentials, and private material.
+- Supply credentials through inherited environment variables (especially `MINIMAX_API_KEY`); do not store API keys or local environment files in Git. Before pushing, review the staged files for media, credentials, and private material.
 
 ---
 

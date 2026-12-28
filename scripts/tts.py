@@ -11,7 +11,7 @@ import json
 import os
 import urllib.request
 
-from common import Project, die, load_env, sha
+from common import Project, die, sha
 
 MINIMAX_URL = "https://api.minimaxi.com/v1/t2a_v2"   # 国内站；api.minimax.io 用不了国内 key
 
@@ -25,7 +25,7 @@ def _post_json(url: str, body: dict, headers: dict, timeout: int = 180) -> dict:
 def tts_minimax(text: str, sc) -> tuple[bytes, list, dict]:
     key = os.environ.get("MINIMAX_API_KEY", "").strip()
     if not key:
-        die("没有 MINIMAX_API_KEY：请在 ~/Documents/manim/.env 里填上，或在 script.md 头部写 voice: edge 改用免费配音")
+        die("没有 MINIMAX_API_KEY：请在运行环境中设置该变量，或在 script.md 头部写 voice: edge 改用免费配音")
     body = {
         "model": sc.get("minimax_model"),
         "text": text,
@@ -80,7 +80,6 @@ def tts_edge(text: str, sc) -> tuple[bytes, list, dict]:
 
 
 def run_tts(p: Project, force: bool = False, voice: str | None = None) -> None:
-    load_env()
     sc = p.script
     engine = voice or sc.get("voice")
     if engine not in ("minimax", "edge"):

@@ -25,7 +25,7 @@ def _ce_bin() -> str:
     for c in (os.environ.get("MANIM_CE", ""), "/opt/anaconda3/bin/manim", shutil.which("manim") or ""):
         if c and Path(c).exists():
             return c
-    die("找不到 ManimCE（默认用 /opt/anaconda3/bin/manim，可以在 .env 里设 MANIM_CE=路径）")
+    die("找不到 ManimCE（默认用 /opt/anaconda3/bin/manim，可以设置环境变量 MANIM_CE）")
     return ""
 
 
