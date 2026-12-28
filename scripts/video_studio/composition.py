@@ -24,7 +24,7 @@ def escape_ass_text(text: str) -> str:
 
 
 def partition_segments(tl: dict, build: Path) -> list[dict]:
-    """Split open, consecutive Manim clips and close on a shared frame grid."""
+    """Split optional open/close title cards and consecutive Manim clips on a shared frame grid."""
     fps = int(tl["fps"])
     sections = {s["id"]: s for s in tl["sections"]}
     segments = []
@@ -39,15 +39,16 @@ def partition_segments(tl: dict, build: Path) -> list[dict]:
                              n_frames=stop - first, **extra))
         cursor = stop
 
-    def card(name):
-        section = sections[name]
-        append("card", name, section["vstart"], section["vend"])
+    def maybe_card(name):
+        section = sections.get(name)
+        if section and section.get("kind", "card") == "card":
+            append("card", name, section["vstart"], section["vend"])
 
-    card("open")
+    maybe_card("open")
     for clip in tl["clips"]:
         append("manim", clip["scene"], clip["start"], clip["start"] + clip["dur"],
                src=build / clip["src"])
-    card("close")
+    maybe_card("close")
     if cursor != tl["total_frames"]:
         raise ValueError(f"Expected {tl['total_frames']} frames, got {cursor}")
     return segments

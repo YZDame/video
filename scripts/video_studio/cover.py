@@ -8,6 +8,8 @@ from PIL import Image, ImageFont
 
 
 def render_backdrop(filename: str, theme: str) -> tuple[Image.Image, Path]:
+    from common import output_dir, output_name
+
     source = Path(filename).resolve()
     project = source.parent
     root = Path(__file__).resolve().parents[2]
@@ -15,7 +17,7 @@ def render_backdrop(filename: str, theme: str) -> tuple[Image.Image, Path]:
     gx = root / ".venv" / "bin" / "manimgx"
     raw_mp4 = project / "build" / "cover_raw.mp4"
     raw_png = project / "build" / "cover_raw.png"
-    out_png = project / "out" / "cover.png"
+    out_png = output_dir(project) / f"{output_name(project)}_cover.png"
     out_png.parent.mkdir(parents=True, exist_ok=True)
 
     env = dict(os.environ, STUDIO_THEME=theme, PYTHONPATH=f"{project}:{root / 'manim_scenes'}")

@@ -7,3 +7,9 @@ remotion/out/
 projects/**/build/
 projects/**/out/
 .DS_Store
+
+/.sound/
+/assets/sfx/fs_*.mp3
+
+# Generated brand masters (rebuild with ./studio brand)
+/assets/brand/

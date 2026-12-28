@@ -1,7 +1,9 @@
 """Jim 的讲解视频工作室命令行。一般不直接调用，用根目录的 ./studio：
 
   ./studio verify 项目名       检查时间线、字幕及音效，输出 JSON
+  ./studio sfx search 关键词   搜索 CC0 音效，使用 ./studio sfx get fs:编号 导入
   ./studio list                列出项目和已有产物
+  ./studio brand               生成或复用永久 LeyuDame 品牌片头（加 --4k / --force）
   ./studio cover 项目名        单独生成封面
   ./studio new 项目名          从 projects/_template 新建项目
   ./studio voice 项目名        配音（MiniMax 或 edge）+ 响度归一 + 排时间线 + 字幕
@@ -29,7 +31,7 @@ from tempfile import mkdtemp
 sys.path.insert(0, os.path.dirname(__file__))
 from common import (  # noqa: E402
     PROJECTS, ROOT, VERSION, Project, die, ffprobe_dur, loudness,
-    output_name, project_path,
+    output_dir, output_name, project_path,
 )
 
 REMOTION = ROOT / "remotion"
@@ -37,11 +39,22 @@ REMOTION = ROOT / "remotion"
 
 def _artifacts(directory: Path) -> str:
     name = output_name(directory)
-    files = {"时间线": "build/timeline.json", "混音": "build/mix.wav",
-             "草稿": f"out/{name}_draft.mp4", "成片": f"out/{name}.mp4",
-             "无字幕": f"out/{name}_clean.mp4", "4K": f"out/{name}_4k.mp4",
-             "封面": "out/cover.png"}
-    return " · ".join(label for label, path in files.items() if (directory / path).is_file()) or "暂无产物"
+    out_dir = output_dir(directory)
+    legacy_out = directory / "out"
+    has = lambda rel: (out_dir / rel).is_file() or (legacy_out != out_dir and (legacy_out / rel).is_file())
+    has_cover = (
+        (out_dir / f"{name}_cover.png").is_file()
+        or (legacy_out != out_dir and (legacy_out / "cover.png").is_file())
+        or (legacy_out == out_dir and (out_dir / "cover.png").is_file())
+    )
+    files = {"时间线": (directory / f"build/timeline.json").is_file(),
+             "混音": (directory / "build/mix.wav").is_file(),
+             "草稿": has(f"{name}_draft.mp4"),
+             "成片": has(f"{name}.mp4"),
+             "无字幕": has(f"{name}_clean.mp4"),
+             "4K": has(f"{name}_4k.mp4"),
+             "封面": has_cover}
+    return " · ".join(label for label, exists in files.items() if exists) or "暂无产物"
 
 
 def cmd_list() -> None:
@@ -56,6 +69,15 @@ def cmd_list() -> None:
             print(topic.name)
             for d in sorted(versions, key=lambda path: int(path.name[1:])):
                 print(f"  {d.name}  {_artifacts(d)}")
+
+
+def cmd_brand(uhd: bool = False, force: bool = False) -> None:
+    from video_studio.brand import ensure_brand_assets
+    print("▶ 品牌片头资产")
+    visual, audio, showcase = ensure_brand_assets(uhd=uhd, force=force)
+    print(f"✓ 视觉母版：{visual}")
+    print(f"✓ 音频母版：{audio}")
+    print(f"✓ 独立成片：{showcase}")
 
 
 def cmd_cover(p: Project) -> None:
@@ -82,15 +104,22 @@ def cmd_new(name: str) -> None:
         shutil.copytree(template, staging / dst.name, ignore=ignore)
         staging.chmod(topic.stat().st_mode & 0o777)
         topic.rename(staging / "v1")
+        moved_out = False
         try:
+            old_out = staging / "v1" / "out"
+            if old_out.is_dir():
+                old_out.rename(staging / "out")
+                moved_out = True
             staging.rename(topic)
         except OSError:
             if not topic.exists():
+                if moved_out and (staging / "out").is_dir():
+                    (staging / "out").rename(staging / "v1" / "out")
                 (staging / "v1").rename(topic)
             else:
                 print(f"原项目保留在 {staging / 'v1'}", file=sys.stderr)
             raise
-        print(f"首版已移至 {topic / 'v1'}")
+        print(f"首版已移至 {topic / 'v1'}（共用输出目录：{topic / 'out'}）")
     else:
         shutil.copytree(template, dst, ignore=ignore)
     name = dst.relative_to(PROJECTS).as_posix()
@@ -197,10 +226,13 @@ def cmd_check() -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["sfx"]:
+        import sound_search
+        return sound_search.main(sys.argv[2:])
     if sys.argv[1:2] == ["api"]:
         return cmd_api(sys.argv[2:])
     ap = argparse.ArgumentParser(prog="studio", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["verify", "list", "cover", "new", "voice", "inspect", "manim", "mix", "render", "preview", "all", "api", "check"])
+    ap.add_argument("cmd", choices=["verify", "list", "brand", "cover", "new", "voice", "inspect", "manim", "mix", "render", "preview", "all", "api", "check"])
     ap.add_argument("project", nargs="?")
     ap.add_argument("--force", action="store_true", help="不管有没有改动都重新生成")
     ap.add_argument("--edge", action="store_true", help="这次用 edge-tts 免费配音")
@@ -212,6 +244,8 @@ def main() -> None:
     a = ap.parse_args()
     if a.cmd == "list":
         return cmd_list()
+    if a.cmd == "brand":
+        return cmd_brand(uhd=a.uhd, force=a.force)
     if a.cmd == "check":
         return cmd_check()
     if not a.project:

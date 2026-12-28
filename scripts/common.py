@@ -34,6 +34,7 @@ DEFAULTS = {
     "engine": "gx",        # gx=ManimGX（默认）/ ce=ManimCE 兜底
     "theme": "light",      # light=奶油浅底 / dark=Flexoki深底 / 3b1b=纯黑3Blue1Brown风格
     "chapter_bar": "auto", # auto=3b1b且含@chapter时开启 / true / false
+    "brand_intro": "false", # true=在成片开头拼接永久 LeyuDame 6.50s 片头
 }
 
 
@@ -218,6 +219,11 @@ def output_name(directory: Path) -> str:
     return topic if directory.name == "v1" else f"{topic}-{directory.name}"
 
 
+def output_dir(directory: Path) -> Path:
+    """Share <topic>/out/ across v1, v2, ... so editions sit side by side for comparison."""
+    return directory / "out" if directory.parent == PROJECTS else directory.parent / "out"
+
+
 class Project:
     def __init__(self, name: str):
         self.dir = project_path(name)
@@ -226,7 +232,7 @@ class Project:
         if not (self.dir / "script.md").exists():
             die(f"找不到 {self.dir}/script.md（先运行 ./studio new {name}）")
         self.build = self.dir / "build"
-        self.out = self.dir / "out"
+        self.out = output_dir(self.dir)
         for d in (self.build / "tts", self.build / "audio", self.build / "clips", self.build / "manim", self.out):
             d.mkdir(parents=True, exist_ok=True)
         self.script = parse_script(self.dir / "script.md")
